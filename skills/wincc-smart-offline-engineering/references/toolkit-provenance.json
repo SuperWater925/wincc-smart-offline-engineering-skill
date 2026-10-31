@@ -1,0 +1,218 @@
+{
+  "schema_version": 1,
+  "license": "MIT",
+  "copyright_holder": "Project contributors",
+  "scope": "Self-owned public derivatives only; no vendor binaries, private projects/evidence or external MCP code",
+  "source_identity_policy": "Original private paths/hashes are intentionally not published; records identify current public files, not exact copies",
+  "product_function_identity": "One verified V5 SetValue system function GUID is retained as a semantic guard, not a customer object identity",
+  "files": [
+    {
+      "skill_relative_path": "assets/toolkit/examples/representative-screen.json",
+      "bytes": 1608,
+      "sha256": "a832c87344330d6e92d345b6fd5dfe1cf395341e4a657f844edf87bd97a9e13c",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "Portable example without customer GUIDs; UTF8/LF normalized; representative requires explicit target template configuration"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/examples/static-screen.json",
+      "bytes": 832,
+      "sha256": "def4816c17abf811ee6c8eec9f3e4600df71e9432bcda1c91a82b688f513e351",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "Portable example without customer GUIDs; UTF8/LF normalized; representative requires explicit target template configuration"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/Database.ps1",
+      "bytes": 16214,
+      "sha256": "0e28b4b289ab3cd62fba1ba72ae9feabfb067ddae7687a723ae99c2c136119f8",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "Validate public representative inputs without loading vendor code",
+        "Reject missing/empty target template GUIDs before Generate; example JSON remains an unconfigured portable specification",
+        "Pure target-row guard preserves SetValue semantics rather than accepting arbitrary functions",
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/Generate-Project.ps1",
+      "bytes": 16630,
+      "sha256": "4ab4f8d5f26076aac12ce275718bdcb1779dd3ce7bb3dc6acaefd79a93019a85",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "Remove machine installation default; user must supply legal compatible installation",
+        "Fail before vendor helper/SQL when representative IDs are unconfigured",
+        "Use generic new workspace run/coordination paths, no private phase dependency",
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/modules/GeneratedScreen.ps1",
+      "bytes": 4782,
+      "sha256": "2d2d5c210965b885c31876937a65ba53ff482eb48a7e3d42c5f74c9829db8471",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/modules/InteractiveControls.ps1",
+      "bytes": 32602,
+      "sha256": "8fe175ead76f5b526e1ee60ef5fb3c58e1691a6ec6052d75bf86cf2c0a252782",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "Require audited target templates for direct representative module calls",
+        "Remove private GUI sample-name fallback",
+        "Select both button and IO by explicit target project GUID",
+        "Explicit target entry object plus exact product SetValue FunctionId guard",
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/modules/StaticScreen.ps1",
+      "bytes": 21531,
+      "sha256": "c8aff7c169ba0690f484ef1fb143caa02f81af48a968606e6adf858cbaedb026",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/InteractiveNativeOperations.cs",
+      "bytes": 9945,
+      "sha256": "6ba531c0cd97ebc23c64fab29619ea81a256f6a12bfa54bd2ba62f9761e3bc80",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/NativeInterop.csproj",
+      "bytes": 290,
+      "sha256": "d83ec4a49dfe2cb9d0ee6be7f27e3f96bf94810ecfdd0825ca28fccd0ca5232c",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "Portable sample/build metadata reviewed; public provenance uses current hash"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/NativePropertyTagBuilder.cs",
+      "bytes": 5933,
+      "sha256": "0236a86367388ac428ff9bd569194507d6959c85dedbf1ab380c72871a5bd60e",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/NativeTextBuilder.cs",
+      "bytes": 7594,
+      "sha256": "a25eecb92dace7a0c3e56697d1370bcc7084e850a5bc5cab599f777a774780ef",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/NuGet.Config",
+      "bytes": 113,
+      "sha256": "2142cfb2dfa2c7feefbe40fabcc68b0dfecadafa99a1db9b70239d977cf2a7ef",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "Portable sample/build metadata reviewed; public provenance uses current hash"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/Program.cs",
+      "bytes": 2506,
+      "sha256": "0cb3f6079b50aa4e8a7be1564090210f007c2a2a5a7244041444d43ae644bbf3",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/SharedProjectTypes.cs",
+      "bytes": 134,
+      "sha256": "d09dcb082d7ea074b2a3f32230f09ea560b259d21014cbc1e8d96f169a5b1afc",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/StaticNativeOperations.cs",
+      "bytes": 11590,
+      "sha256": "72dd804a02f58febd752f89b043e63e054169aa5b162878ee8e4fb5d4928d2a6",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    },
+    {
+      "skill_relative_path": "scripts/Invoke-SmartOffline.ps1",
+      "bytes": 9648,
+      "sha256": "1f3dbf8d16091bb6da7a6d3524e1f1f8d0c4fb7dfdff097b5aa488248fb2d54a",
+      "status": "derived-public-port",
+      "exact_original_copy_claimed": false,
+      "license": "MIT",
+      "changes": [
+        "Use generic new workspace run/coordination paths, no private phase dependency",
+        "Replace machine-style help paths with supplied variables",
+        "Portable parameter-based help",
+        "Inspect distinguishes JSON validity from target-template readiness",
+        "Require target IDs before Generate can create a workspace",
+        "Anonymize historical failure and avoid implying no later offline candidate",
+        "MIT SPDX header; public port reviewed for privacy"
+      ],
+      "validation_scope": "Read-only/static/synthetic public-port checks, not new Generate or engineering validation"
+    }
+  ]
+}

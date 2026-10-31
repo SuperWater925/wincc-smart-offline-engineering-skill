@@ -1,0 +1,35 @@
+{
+  "release": "v0.1.0 public port",
+  "status": "Offline public-package checks passed; no engineering validation",
+  "environment": {
+    "PowerShell": "7.6.6",
+    "Python": "3.12.14",
+    "Windows_PowerShell_5_1_tested": false
+  },
+  "mechanical_checks": {
+    "synthetic_contract_assertions_passed": 21,
+    "contract_failures": 0,
+    "repository_before_result_metadata_files": 34,
+    "repository_changed_during_tests": false,
+    "clean_skill_install_files": 28,
+    "clean_install_hashes_match": true,
+    "clean_install_relative_links_passed": 13,
+    "standalone_MIT_notice_present": true,
+    "wrapper_Help_and_Inspect_passed": true,
+    "representative_spec_valid_but_template_ids_unconfigured": true,
+    "Prepare_WhatIf_created_no_directory": true,
+    "Prepare_copied_synthetic_file_set_only": 4,
+    "synthetic_source_copy_source_SHA256_equal": true,
+    "missing_log_rejected": true,
+    "wrong_function_or_missing_template_identity_rejected": true,
+    "no_bin_obj_or_cache_created": true
+  },
+  "harness_note": "Initial mechanical dispatcher/file-read mistakes were corrected and retries passed without package code changes; original attempt logs retained privately, not public evidence.",
+  "final_file_checks": "Read-only release-validator and original skill frontmatter validator; final content manifest supplied separately",
+  "Generate_executed": false,
+  "vendor_component_loaded": false,
+  "SQL_or_LocalDB_used": false,
+  "engineering_loaded_compiled_or_runtime": false,
+  "external_PLC_or_download": false,
+  "limitations": "Synthetic byte fixtures are not databases. These checks do not validate a new SMART project, public-port generation, engineering loading/compilation, Runtime, or another product/version. Private historical raw evidence is not included."
+}

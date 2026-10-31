@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "screens": [
+    {
+      "name": "AI_代表性生成验证",
+      "deviceNumber": 1,
+      "tags": [
+        {
+          "name": "AI_OfflineValue",
+          "type": "Int32",
+          "initialValue": 0
+        }
+      ],
+      "controls": [
+        {
+          "kind": "rectangle",
+          "name": "AI_Panel",
+          "x": 24,
+          "y": 76,
+          "width": 500,
+          "height": 220,
+          "layer": 0
+        },
+        {
+          "kind": "text",
+          "name": "AI_Title",
+          "x": 24,
+          "y": 24,
+          "width": 500,
+          "height": 36,
+          "layer": 1,
+          "text": "离线生成 · 按钮与内部变量"
+        },
+        {
+          "kind": "text",
+          "name": "AI_Instruction",
+          "x": 48,
+          "y": 96,
+          "width": 450,
+          "height": 60,
+          "layer": 1,
+          "text": "单个内部 32 位整数，初始值 0\n按钮按下配置 SetValue=1，IO 显示/输入同一变量"
+        },
+        {
+          "kind": "button",
+          "name": "AI_WriteOne",
+          "x": 48,
+          "y": 184,
+          "width": 160,
+          "height": 52,
+          "layer": 1,
+          "text": "写入 1",
+          "onPress": {
+            "action": "SetValue",
+            "tag": "AI_OfflineValue",
+            "value": 1
+          }
+        },
+        {
+          "kind": "io",
+          "name": "AI_InternalNumber",
+          "x": 256,
+          "y": 184,
+          "width": 220,
+          "height": 52,
+          "layer": 1,
+          "tag": "AI_OfflineValue"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "screens": [
+    {
+      "name": "AI_静态生成验证",
+      "controls": [
+        {
+          "kind": "text",
+          "name": "AI_Title",
+          "x": 32,
+          "y": 24,
+          "width": 480,
+          "height": 36,
+          "layer": 1,
+          "text": "离线生成画面：中文与 A & B < C"
+        },
+        {
+          "kind": "rectangle",
+          "name": "AI_Panel",
+          "x": 32,
+          "y": 100,
+          "width": 340,
+          "height": 130,
+          "layer": 0
+        },
+        {
+          "kind": "text",
+          "name": "AI_Detail",
+          "x": 48,
+          "y": 116,
+          "width": 300,
+          "height": 96,
+          "layer": 1,
+          "text": "JSON 布局自动生成\n中文、换行与特殊字符\nA & B < C > D"
+        }
+      ]
+    }
+  ]
+}

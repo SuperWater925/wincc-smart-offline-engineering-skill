@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "kind": "public anonymized historical summary, not raw evidence",
+  "product_scope": "WinCC flexible SMART V5 5.0.2.1, audited templates/device context only",
+  "raw_private_evidence_included": false,
+  "private_project_or_machine_identifiers_included": false,
+  "independent_reproduction_requires": "A legally installed matching product and the reader own audited templates; historical private raw projects/logs are not supplied",
+  "history": [
+    {
+      "case": "phase3 bounded static/representative prototypes",
+      "offline_data_checks_recorded": true,
+      "historical_load_save_reopen_compile_recorded": true,
+      "compile_diagnostics": "0 errors,1 warning; original warning text was not captured",
+      "limits": "Exact original templates/files only; no actual button value/Runtime proof; does not validate public port"
+    },
+    {
+      "case": "phase4 state appearance binding",
+      "offline_checks_recorded": 21,
+      "user_report": "Variables were not bound despite visually correct diagram",
+      "failure_preserved": true,
+      "repair_engineering_verified": false,
+      "file_history": "At a later historical review three delivery files differed from the frozen run; cause unknown, no private hashes published"
+    },
+    {
+      "case": "phase9 owner discovery and member closure",
+      "offline_candidate_only": true,
+      "summary": "Full table plan, all-layer/template/owned closure and31 typed dynamic owners checked",
+      "engineering_load_compile_runtime_verified": false
+    },
+    {
+      "case": "phase10 IO device constraints",
+      "offline_candidate_only": true,
+      "summary": "92 IO style rows, V5021 Full/Bottom and border width0, None rejected",
+      "engineering_load_compile_runtime_verified": false
+    },
+    {
+      "case": "phase11 alarm normal appearance",
+      "offline_candidate_only": true,
+      "summary": "Normal-state colors only, active alarm/trigger/refs preserved",
+      "engineering_load_compile_runtime_verified": false
+    },
+    {
+      "case": "phase12 momentary button feedback",
+      "offline_candidate_only": true,
+      "summary": "9 buttons,42 color fields and18 Auto flags; events/commands preserved",
+      "engineering_load_compile_runtime_verified": false
+    },
+    {
+      "case": "phase13 font and placeholder diagnosis",
+      "read_only": true,
+      "summary": "Native rounding/unit and design-placeholder consumers, no project modification",
+      "engineering_load_compile_runtime_verified": false
+    },
+    {
+      "case": "phase14 Point font candidate",
+      "offline_candidate_only": true,
+      "summary": "488 drawing slots/486 owners,11 new+2 reused fonts; exact language/reference conservation",
+      "metric_limits": "Maximum nominal em delta2/3px; some integer GDI line heights shrink up to2px, not pixel equivalent",
+      "engineering_load_compile_runtime_verified": false
+    }
+  ],
+  "public_port": {
+    "fresh_generate_executed": false,
+    "vendor_component_loaded": false,
+    "engineering_loaded_or_compiled": false,
+    "Runtime_or_PLC_executed": false,
+    "source_changes": "Explicit installation and target template parameters, generic workspace paths, privacy/MIT packaging; see public provenance"
+  }
+}

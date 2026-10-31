@@ -1,0 +1,19 @@
+# Generated workspaces and proprietary/user data do not belong in this repository.
+**/bin/
+**/obj/
+**/__pycache__/
+.venv/
+/verification/
+/templates/
+/runs/
+*.hmismart
+*.ldfsmart
+*.data
+*.mdf
+*.ldf
+*.dll
+*.exe
+*.pdb
+*.zip
+*.log
+.smart200_local.json

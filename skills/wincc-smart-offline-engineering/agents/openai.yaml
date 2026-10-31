@@ -1,0 +1,4 @@
+interface:
+  display_name: "WinCC SMART 离线工程"
+  short_description: "离线检查和修改 SMART V5 工程副本，区分文件验证与软件验证"
+  default_prompt: "使用 $wincc-smart-offline-engineering 检查这个已保存关闭的 SMART V5 工程副本，并说明可用的离线修改范围。"
