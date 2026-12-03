@@ -1,13 +1,11 @@
 # SPDX-License-Identifier: MIT
-function Add-GeneratedScreen {
+function New-GeneratedScreenPlan {
     param($Context,$ScreenSpec)
     Assert-SmartScreenSpecification $ScreenSpec
     $interactive=@($ScreenSpec.controls | Where-Object {$_.kind -notin @('rectangle','text')})
     if($interactive.Count -eq 0){
         $staticPlan=Add-StaticScreen -Context $Context -ScreenSpec $ScreenSpec -PrepareOnly
-        Assert-SmartProcedurePlans -Context $Context -Calls @(Get-StaticScreenProcedureCalls $staticPlan)
-        Invoke-StaticScreenPlan -Context $Context -Plan $staticPlan
-        return $staticPlan
+        return [pscustomobject]@{Kind='static';ScreenId=$staticPlan.ScreenId;StaticPlan=$staticPlan;Calls=@(Get-StaticScreenProcedureCalls $staticPlan);BackReferences=@($staticPlan.BackReferences)}
     }
     if(-not (Get-Command Add-InteractiveControls -ErrorAction SilentlyContinue)){throw 'Interactive generation module is not available'}
     $staticProperties=[ordered]@{}
@@ -17,10 +15,6 @@ function Add-GeneratedScreen {
     if($staticProperties.controls.Count -eq 0){throw 'Representative screens require at least one verified static control'}
     $staticPlan=Add-StaticScreen -Context $Context -ScreenSpec ([pscustomobject]$staticProperties) -PrepareOnly
     $interactivePlan=Add-InteractiveControls -Context $Context -StaticPlan $staticPlan -ScreenSpec $ScreenSpec -PrepareOnly
-    $calls=@(Get-StaticScreenProcedureCalls $staticPlan)+@($interactivePlan.Records)
-    Assert-SmartProcedurePlans -Context $Context -Calls $calls
-    Invoke-StaticScreenPlan -Context $Context -Plan $staticPlan
-    Invoke-InteractiveControlsPlan -Context $Context -StaticPlan $staticPlan -Plan $interactivePlan
     # Both modules can create objects independently; layer stacking follows the
     # original specification order, including interleaved control kinds.
     $allObjects=@($staticPlan.Objects)+@($interactivePlan.Objects)
@@ -35,24 +29,24 @@ function Add-GeneratedScreen {
     $orderedLayers=@($layers | ForEach-Object {,@($_.ToArray())})
     $layerNative=Invoke-SmartNative -Context $Context -Operation layerBuild -Payload @{layers=$orderedLayers}
     if(-not $layerNative.semanticRoundtripEqual -or $layerNative.membershipCount -ne $allObjects.Count){throw 'Final specification layer order failed native verification'}
-    $layerBytes=[Convert]::FromBase64String($layerNative.layerBlob)
-    $changed=Invoke-SmartNonQuery -Context $Context -Sql 'UPDATE dbo.HmiScreenTable SET LayerBlob=@blob WHERE Id=@id AND FkColSessionId=-1;' -Parameters @{blob=$layerBytes;id=[Guid]$staticPlan.ScreenId}
-    if($changed -ne 1){throw 'Final new-screen layer order was not saved exactly once'}
+    $staticPlan.ScreenParameters.layerBlob=[Convert]::FromBase64String($layerNative.layerBlob)
     $interactivePlan.FinalLayerGuids=$orderedLayers
-    $expected=[ordered]@{}
-    foreach($table in $staticPlan.ExpectedTableChanges.Keys){$value=$staticPlan.ExpectedTableChanges[$table];$expected[$table]=@{added=[int]$value.added;removed=[int]$value.removed}}
-    foreach($table in $interactivePlan.ExpectedTableChanges.Keys){
-        $value=$interactivePlan.ExpectedTableChanges[$table]
-        if(-not $expected.Contains($table)){$expected[$table]=@{added=0;removed=0}}
-        $expected[$table].added += [int]$value.added
-        $expected[$table].removed += [int]$value.removed
+    [pscustomobject]@{
+        Kind='representative';ScreenId=$staticPlan.ScreenId;StaticPlan=$staticPlan;InteractivePlan=$interactivePlan
+        Calls=(@(Get-StaticScreenProcedureCalls $staticPlan)+@($interactivePlan.Records))
+        BackReferences=(@($staticPlan.BackReferences)+@($interactivePlan.References))
     }
-    [pscustomobject]@{Kind='representative';ScreenId=$staticPlan.ScreenId;ScreenName=$staticPlan.ScreenName;ScreenNumber=$staticPlan.ScreenNumber;StaticPlan=$staticPlan;InteractivePlan=$interactivePlan;ExpectedTableChanges=$expected}
+}
+
+function Invoke-GeneratedScreenPlan {
+    param($Context,$Plan)
+    Invoke-StaticScreenPlan -Context $Context -Plan $Plan.StaticPlan
+    if ($Plan.Kind -eq 'representative') { Invoke-InteractiveControlsPlan -Context $Context -StaticPlan $Plan.StaticPlan -Plan $Plan.InteractivePlan }
 }
 
 function Test-GeneratedScreenReadback {
     param($Context,$Plan)
-    if($Plan.Kind -ne 'representative'){return Test-StaticScreenReadback -Context $Context -Plan $Plan}
+    if($Plan.Kind -ne 'representative'){return Test-StaticScreenReadback -Context $Context -Plan $Plan.StaticPlan}
     $staticResult=Test-StaticScreenReadback -Context $Context -Plan $Plan.StaticPlan -ExpectedLayerGuids $Plan.InteractivePlan.FinalLayerGuids -ExpectedItemCount (@($Plan.StaticPlan.Objects).Count+@($Plan.InteractivePlan.Objects).Count)
     Assert-SmartReadbackResult $staticResult
     $interactiveResult=Test-InteractiveControlsReadback -Context $Context -StaticPlan $Plan.StaticPlan -Plan $Plan.InteractivePlan

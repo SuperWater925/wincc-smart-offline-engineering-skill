@@ -7,3 +7,15 @@
 后续已有页引用、样式和字体案例仅有项目级离线证据；Point字体、状态绑定、按钮触摸反馈、复杂控件视觉、Font/SRT编译和Runtime均有未验证部分。匿名摘要见[capability-history.json](capability-history.json)，不是原始可重复执行证据。
 
 公开包不含状态图实验、私人GUID/变量映射、业务工程或vendor二进制。需要已审查的真实目标模板；缺少数据或合同就说明缺什么，不自行编造GUID/TypeCode/控件API，也不扩成MicroWIN/TIA接口。公开源码仍无通用版本/任意控件支持。
+
+v0.2 早期曾在一个静态文字页的离线生成成功后，因测试期间工具源码不再匹配准备 manifest 而退出；外层后续 Patch/Diff/拒绝测试未执行。原失败记录保留，新回归必须冻结同一源码修订，不能移除篡改保护来得到通过。旧 Inventory 曾把带 Dynamic child 的 Rectangle 计作静态候选；模板资格应按当前代码重新预检，不能沿用旧计数。
+
+owner 引用修补仅限工作流所述既有两行 Bool Appearance，不是通用绑定修复器，也不覆盖历史用户反馈。v0.2未提供图片或TextList写合同；v0.3新增既有PNG、独占TextField、规格显式列明消费者的List条目三个窄补丁，其冻结源码的实际离线验收见版本记录，不能继承旧专项的工程通过。Popup写入、共享Text克隆、多语言写入与Integer状态动画仍列为[后续候选](research-candidates.md)。离线合同通过不能宣布工程加载、保存重开、编译或Runtime通过。
+
+v0.2本地交付曾因验证器按UTF8读取cp936中文stdout而失败；原失败保留，后续只修验收harness，技能ZIP未重建。本轮资源观察首次也因旧native输入每批超过32项而停止；保留失败，再仅分批恢复原输入，不能把harness失败算作资源不支持，也不据恢复结果跳过新增工具的同修订验收。
+
+本轮首个真实Inventory因SQL计数别名rowCount未加方括号而停止，资源审计未完成；94表回滚前后相同且自建实例已清理。修补仅将该别名加方括号，使用新冻结修订重新验收。第一份全纯测试执行包又因未传自有NativeAssembly却预期额外10项XML/cache断言而停止；实际默认45项不是55项。原报告保留，补执行参数不能写成修复了业务功能，也不能把未执行组计作通过。
+
+第二份Inventory完成SQL验证，但原审计器漏加载实际Message.ViewTypes数据enum，两个控件引用读取不完整；另外55条IsFormattedText=false的plain字符串被误当XML。这些是旧审计器不足，不是原工程“坏文本”的证据。旧报告原样保留，新修订显式核Message.Interfaces版本与类型，并按真实格式flag读取。执行前还发现私有测试函数Diff与PowerShell内建alias重名，改用独有suite函数名；该项未造成SQL执行失败。
+
+首次加载修补的探针又因守卫把真实Int16枚举误按Int32校验而在22个case后停止；原harness未先保存该次返回，后续单次诊断补留完整两个原error，PE签名/常量证据确认Int16。守卫按实证修正，新harness在断言前保存完整输入/返回；原22项不能计作完整29项通过。

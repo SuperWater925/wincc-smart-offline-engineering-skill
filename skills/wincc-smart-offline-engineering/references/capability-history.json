@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "public anonymized historical summary, not raw evidence",
   "product_scope": "WinCC flexible SMART V5 5.0.2.1, audited templates/device context only",
   "raw_private_evidence_included": false,
@@ -65,5 +65,45 @@
     "engineering_loaded_or_compiled": false,
     "Runtime_or_PLC_executed": false,
     "source_changes": "Explicit installation and target template parameters, generic workspace paths, privacy/MIT packaging; see public provenance"
+  },
+  "public_port_scope": "public_port records historical v0.1; historical_v0_2_public_port records the unpublished local v0.2 baseline; current_public_port records this v0.3 revision",
+  "historical_v0_1_validation": "history/v0.1.0-release-validation.json",
+  "current_public_port": {
+    "release": "v0.3.0",
+    "offline_acceptance_passed": true,
+    "resource_inventory": true,
+    "replace_existing_unique_png": true,
+    "replace_single_owner_text": true,
+    "replace_existing_textlist_label": true,
+    "legacy_layout_and_owner_core_pure_regression": true,
+    "fresh_v03_generate": false,
+    "generation_evidence_inherited_from_local_v02": true,
+    "engineering_loaded_or_compiled": false,
+    "Runtime_or_PLC_executed": false,
+    "known_failures_preserved": true,
+    "reference_scope": "Declared fixed version protocols, not arbitrary opaque closure",
+    "external_concepts_independently_rewritten": true
+  },
+  "historical_v0_2_validation": "history/v0.2.0-release-validation.json",
+  "historical_v0_2_public_port": {
+    "release": "v0.2.0 local package",
+    "offline_acceptance_passed": true,
+    "static_text_generate": true,
+    "layout_patch": true,
+    "bounded_existing_bool_owner_ref_repair": true,
+    "inventory_and_SQL_diff": true,
+    "positive_rectangle_generate": false,
+    "positive_representative_generate": false,
+    "engineering_loaded_or_compiled": false,
+    "Runtime_or_PLC_executed": false,
+    "early_outer_regression_failure_preserved": true,
+    "external_research_candidates_implemented": false,
+    "validation_strategy": "accepted_v1_baseline_plus_two_file_preimage_delta_v2",
+    "inventory_raw_owner_preimage": true,
+    "all_modes_rerun_after_delta": false,
+    "delta_only_changes": [
+      "Inventory output ownerForwardRefs",
+      "three JSON raw-preimage assertions"
+    ]
   }
 }

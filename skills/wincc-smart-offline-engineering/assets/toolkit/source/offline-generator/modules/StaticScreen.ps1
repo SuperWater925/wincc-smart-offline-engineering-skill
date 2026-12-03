@@ -33,6 +33,8 @@ function Add-StaticScreen {
         if ($screenTemplate.Count -ne 1) { throw 'Screen template must be a real ordinary user screen in this device' }
         $screenTemplate=$screenTemplate[0]
     } else { $screenTemplate=$existing[0] }
+    Assert-SmartOrdinaryScreenType $Context $screenTemplate.ObjTypeCode
+    Assert-SmartAuditedDevice $screenTemplate.ScreenDeviceType
     $number=if($null -ne $ScreenSpec.number){[int]$ScreenSpec.number}else{[int](($existing | Measure-Object Number -Maximum).Maximum)+1}
     if($number -lt 1 -or $number -gt 32767 -or @($existing | Where-Object {$_.Number -eq $number}).Count) { throw 'Screen number must be unique and within 1..32767' }
     if($screenTemplate.ContainerId -or $screenTemplate.ContainerType){throw 'Only ordinary screens with the verified empty Container fields are supported'}
@@ -42,7 +44,7 @@ function Add-StaticScreen {
     if($specControls.Count -eq 0){throw 'Provide at least one static control'}
     $screenId=[Guid]::NewGuid()
     $screenNative=Invoke-SmartNative -Context $Context -Operation screenBuild -Payload @{templateBlob=$screenTemplate.ByteBlob;number=$number}
-    if(-not $screenNative.semanticRoundtripEqual){throw 'Native screen property verification failed'}
+    if(-not $screenNative.semanticRoundtripEqual -or $screenNative.screenWidth -le 0 -or $screenNative.screenHeight -le 0){throw 'Native screen verification and positive device dimensions are required'}
     $controls=New-Object 'Collections.Generic.List[object]'
     $textObjects=New-Object 'Collections.Generic.List[object]'
     $backReferences=New-Object 'Collections.Generic.List[object]'
@@ -61,7 +63,7 @@ function Add-StaticScreen {
         $x=[int]$spec.x;$y=[int]$spec.y;$width=[int]$spec.width;$height=[int]$spec.height
         $layer=if($null -ne $spec.layer){[int]$spec.layer}else{0}
         if($width -lt 1 -or $height -lt 1 -or $layer -lt 0 -or $layer -gt 31){throw 'Control size must be positive, layer must be 0..31'}
-        if($screenNative.screenWidth -and $screenNative.screenHeight -and ($x+$width -gt $screenNative.screenWidth -or $y+$height -gt $screenNative.screenHeight)){throw 'Static control exceeds the target screen bounds'}
+        if([long]$x+$width -gt $screenNative.screenWidth -or [long]$y+$height -gt $screenNative.screenHeight){throw 'Static control exceeds the target screen bounds'}
         $subtype=if($kind -eq 'text'){'TextField'}else{'Rectangle'}
         $filter=if($spec.templateId){' AND b.ObjId=@template'}else{''}
         $queryParameters=@{device=$deviceNumber;subtype=$subtype}
@@ -69,7 +71,9 @@ function Add-StaticScreen {
         $templates=@(Invoke-SmartQuery -Context $Context -Sql ('SELECT TOP (1) b.*,i.* FROM dbo.HmiBasicTable b JOIN dbo.HmiScreenItemTable i ON i.Id=b.ObjId AND i.FkColSessionId=b.SessionId WHERE b.SessionId=-1 AND b.DeviceNumber=@device AND b.Prototype=0 AND b.Deleted=0 AND b.Destroyed=0 AND i.HmiSubType=@subtype'+$filter+' ORDER BY CASE WHEN b.ForwardRefs IS NULL THEN 0 ELSE 1 END,b.ObjId;') -Parameters $queryParameters)
         if($templates.Count -ne 1){throw "No real $subtype template found"}
         $template=$templates[0]
-        if($kind -eq 'text' -and $template.ForwardRefs){throw 'Use a TextField template with no dynamics'}
+        if($template.ForwardRefs){throw 'Use a static template with no owner dynamics or other forward references'}
+        $ownedDynamics=@(Invoke-SmartQuery -Context $Context -Sql 'SELECT b.ObjId FROM dbo.HmiBasicTable b JOIN dbo.HmiDynamicTable d ON d.Id=b.ObjId AND d.FkColSessionId=b.SessionId WHERE b.ParentId=@owner AND b.SessionId=-1 AND b.Prototype=0 AND b.Deleted=0 AND b.Destroyed=0;' -Parameters @{owner=[Guid]$template.ObjId})
+        if($ownedDynamics.Count){throw 'Use a static template with no owned events or dynamics, even when ForwardRefs is empty'}
         $id=[Guid]::NewGuid()
         $nativePayload=@{templateBlob=$template.ByteBlob}
         $textId=$null
@@ -103,17 +107,19 @@ function Add-StaticScreen {
         }
         $native=Invoke-SmartNative -Context $Context -Operation controlBuild -Payload $nativePayload
         if(-not $native.semanticRoundtripEqual){throw 'Native control property verification failed'}
+        $fontAudit=$null
         if($kind -eq 'text'){
             $fontId=[Guid]$native.fontId
-            $fonts=@(Invoke-SmartQuery -Context $Context -Sql 'SELECT b.ObjId FROM dbo.HmiBasicTable b JOIN dbo.HmiFontListTable f ON f.Id=b.ObjId AND f.FkColSessionId=b.SessionId WHERE b.ObjId=@font AND b.SessionId=-1 AND b.Deleted=0;' -Parameters @{font=$fontId})
-            if($fontId -eq [Guid]::Empty -or $fonts.Count -ne 1){throw 'Shared text font is missing'}
+            $fontAudit=Get-SmartAuditedFont -Context $Context -FontId $fontId -LanguageSlot $languageSlots[0]
             $backReferences.Add([pscustomobject]@{BackRefId=[Guid]::NewGuid();ObjSource=$fontId;ObjDest=$id;ObjDestTypeCode=[int]$template.ObjTypeCode;Deleted=$false})
             $textObjects.Add($textPlan)
+        } elseif (@($native.objectReferences | Where-Object { [Guid]$_.id -ne [Guid]::Empty }).Count) {
+            throw 'Static rectangle template has unhandled object references'
         }
         $parameters=New-SmartStaticBasicParameters $template $id $controlName $screenId ([int]$screenTemplate.ObjTypeCode) $deviceNumber $screenId ([int]$screenTemplate.ObjTypeCode)
         $parameters.hmiSubType=$template.HmiSubType;$parameters.layer=$layer;$parameters.locationX=$x;$parameters.locationY=$y;$parameters.sizeX=$width;$parameters.sizeY=$height
         $parameters.byteBlob=ConvertTo-SmartStaticBytes $native.byteBlob
-        $controls.Add([pscustomobject]@{Id=$id;Name=$controlName;Kind=$kind;TextId=$textId;SourceId=[Guid]$template.ObjId;ScreenId=$screenId;Layer=$layer;X=$x;Y=$y;Width=$width;Height=$height;Parameters=$parameters;Native=$native})
+        $controls.Add([pscustomobject]@{Id=$id;Name=$controlName;Kind=$kind;TextId=$textId;SourceId=[Guid]$template.ObjId;ScreenId=$screenId;Layer=$layer;X=$x;Y=$y;Width=$width;Height=$height;Parameters=$parameters;Native=$native;FontAudit=$fontAudit})
         $layerLists[$layer+1].Add($id)
     }
     $layers=@($layerLists | ForEach-Object {,@($_.ToArray())})

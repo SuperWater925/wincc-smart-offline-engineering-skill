@@ -161,6 +161,29 @@ function Assert-SmartProcedurePlans {
     Write-SmartJson (Join-Path $Context.OutputDirectory ('native_procedure_preflight_'+[Guid]::NewGuid().ToString('N')+'.json')) $evidence.ToArray()
 }
 
+function Assert-SmartOrdinaryScreenType {
+    param($Context, $TypeCode)
+    $rows = @(Invoke-SmartQuery $Context 'SELECT TypeCode FROM dbo.HmiTypeTable WHERE TypeName=@name;' @{ name = 'Siemens.Simatic.Hmi.Utah.GraphX.HmiScreen' })
+    if ($rows.Count -ne 1 -or $null -eq $TypeCode -or $rows[0].TypeCode -ne $TypeCode) {
+        throw 'Target must have the unique native ordinary Screen type'
+    }
+}
+
+function Assert-SmartUniqueLayerMember {
+    param($Read, [Guid]$Id, [int]$Layer)
+    if (-not $Read.decoded -or @($Read.layers).Count -ne 33 -or $Layer -lt 0 -or $Layer -gt 31) {
+        throw 'Native layer structure must contain 33 slots and a regular declared layer'
+    }
+    $positions = @(foreach ($slot in 0..32) {
+        foreach ($member in @($Read.layers[$slot])) {
+            if ([string]$member -eq [string]$Id) { $slot }
+        }
+    })
+    if ($positions.Count -ne 1 -or $positions[0] -ne ($Layer + 1)) {
+        throw 'Control must occur exactly once across all native layer slots, in its declared slot'
+    }
+}
+
 function Get-SmartTableSnapshot {
     param($Context)
     $tables=@(Invoke-SmartQuery $Context 'SELECT s.name schema_name,t.name table_name FROM sys.tables t JOIN sys.schemas s ON s.schema_id=t.schema_id ORDER BY s.name,t.name;')
@@ -177,26 +200,43 @@ function Get-SmartTableSnapshot {
                 $reader=$command.ExecuteReader()
                 for($index=0;$index -lt $reader.FieldCount;$index++){$columns+=($reader.GetName($index)+':'+$reader.GetDataTypeName($index))}
                 while($reader.Read()){
-                    $canonical=New-Object Text.StringBuilder
-                    for($index=0;$index -lt $reader.FieldCount;$index++){
-                        $value=$reader.GetValue($index)
-                        if($value -is [DBNull]){$text='NULL'}
-                        elseif($value -is [byte[]]){$text='bytes:'+$value.Length+':'+[BitConverter]::ToString($sha.ComputeHash($value)).Replace('-','')}
-                        elseif($value -is [DateTime]){$text='datetime:'+$value.ToString('o',[Globalization.CultureInfo]::InvariantCulture)}
-                        elseif($value -is [double]){$text='double:'+$value.ToString('R',[Globalization.CultureInfo]::InvariantCulture)}
-                        elseif($value -is [single]){$text='single:'+$value.ToString('R',[Globalization.CultureInfo]::InvariantCulture)}
-                        else{$text=$value.GetType().FullName+':'+[Convert]::ToString($value,[Globalization.CultureInfo]::InvariantCulture)}
-                        [void]$canonical.Append($text.Length).Append(':').Append($text).Append(';')
-                    }
-                    $hashes.Add([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($canonical.ToString()))).Replace('-',''))
+                    $values=[object[]]::new($reader.FieldCount)
+                    [void]$reader.GetValues($values)
+                    $hashes.Add((Get-SmartRowHash $values $sha))
                 }
             } finally {if($reader){$reader.Dispose()};$command.Dispose()}
             $sorted=@($hashes.ToArray() | Sort-Object)
-            $digest=[BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::ASCII.GetBytes(($sorted -join "`n")))).Replace('-','')
+            $digest=Get-SmartTableDigest $sorted
             $snapshots.Add([pscustomobject]@{schema=$table.schema_name;table=$table.table_name;columns=$columns;row_count=$hashes.Count;rows_sha256=$sorted;table_sha256=$digest})
         }
         return $snapshots.ToArray()
     } finally {$sha.Dispose()}
+}
+
+function Get-SmartValueToken {
+    param($Value,[Security.Cryptography.SHA256]$Sha)
+    $culture=[Globalization.CultureInfo]::InvariantCulture
+    if ($null -eq $Value -or $Value -is [DBNull]) { return 'NULL' }
+    if ($Value -is [byte[]]) { return ('bytes:'+$Value.Length+':'+[Convert]::ToHexString($Sha.ComputeHash($Value))) }
+    if ($Value -is [DateTime]) { return ('datetime:'+$Value.ToString('o',$culture)) }
+    if ($Value -is [double]) { return ('double:'+$Value.ToString('R',$culture)) }
+    if ($Value -is [single]) { return ('single:'+$Value.ToString('R',$culture)) }
+    return ($Value.GetType().FullName+':'+[Convert]::ToString($Value,$culture))
+}
+
+function Get-SmartRowHash {
+    param([object[]]$Values,[Security.Cryptography.SHA256]$Sha)
+    $canonical=[Text.StringBuilder]::new()
+    foreach ($value in $Values) {
+        $token=Get-SmartValueToken $value $Sha
+        [void]$canonical.Append($token.Length).Append(':').Append($token).Append(';')
+    }
+    return [Convert]::ToHexString($Sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($canonical.ToString())))
+}
+
+function Get-SmartTableDigest {
+    param([string[]]$SortedHashes)
+    return [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::ASCII.GetBytes(($SortedHashes -join "`n"))))
 }
 
 function Compare-SmartSnapshots {

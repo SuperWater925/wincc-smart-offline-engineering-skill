@@ -1,12 +1,16 @@
 # SPDX-License-Identifier: MIT
 <#
 .SYNOPSIS
-Read-only inspection or fresh staging for the bounded SMART V5 offline generator.
+Inspect, prepare, verify or run bounded SMART V5 offline operations.
 .DESCRIPTION
-Inspect hashes a saved project pair and optional resources, validates a version 1
-specification, and checks paths without SMART, vendor code, SQL, or LocalDB.
-Prepare stages a new workspace. Generate stages then runs the static/representative
-generator. Experimental status-flow is excluded. -WhatIf creates no files.
+Inspect and VerifyPrepared only read files. Prepare copies a project, optional
+specification and toolkit into a fresh workspace. Generate, Preflight, Inventory,
+Diff and Patch use isolated LocalDB on another copy. RunPrepared resumes staging
+after verifying both original and staged file sets, specification and toolkit.
+Inventory includes bounded resource identities, consumers and contract discovery.
+Patch specifications also select same-size unique embedded PNG replacement,
+single-language existing owned Text, or a TextList label with an explicit complete
+SymbolicIO consumer set. PNG bytes are canonical Base64 inside the hashed spec.
 .EXAMPLE
 .\Invoke-SmartOffline.ps1 -Help
 .EXAMPLE
@@ -16,8 +20,10 @@ generator. Experimental status-flow is excluded. -WhatIf creates no files.
 #>
 [CmdletBinding(SupportsShouldProcess=$true, ConfirmImpact='Low')]
 param(
-    [ValidateSet('Inspect','Prepare','Generate')][string]$Mode='Inspect',
+    [ValidateSet('Inspect','Prepare','VerifyPrepared','RunPrepared','Generate','Preflight','Inventory','Diff','Patch')][string]$Mode='Inspect',
+    [ValidateSet('Generate','Preflight','Inventory','Diff','Patch')][string]$PreparedMode='Generate',
     [string]$TemplatePath,
+    [string]$ComparisonPath,
     [string]$SpecPath,
     [string]$InstallRoot,
     [string]$WorkRoot,
@@ -25,121 +31,152 @@ param(
     [switch]$SavedAndClosed,
     [switch]$Help
 )
-$ErrorActionPreference='Stop'
-if($Help){Get-Help -Name $PSCommandPath -Full;return}
-if(-not $TemplatePath){throw 'Pass -TemplatePath to an immutable saved-and-closed snapshot, or use -Help.'}
-$skillRoot=[IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
-$sourceToolkit=Join-Path $skillRoot 'assets\toolkit\source\offline-generator'
+$ErrorActionPreference = 'Stop'
+if ($Help) { Get-Help -Name $PSCommandPath -Full; return }
+$skillRoot = [IO.Path]::GetFullPath((Split-Path $PSScriptRoot -Parent))
+$sourceToolkit = Join-Path $skillRoot 'assets/toolkit/source/offline-generator'
 . (Join-Path $sourceToolkit 'Database.ps1')
-function Resolve-TaskPath([string]$Path){return [IO.Path]::GetFullPath($Path)}
-function Is-Within([string]$Path,[string]$Directory){
-    $base=$Directory.TrimEnd('\','/')
-    return $Path.Equals($base,[StringComparison]::OrdinalIgnoreCase) -or $Path.StartsWith($base+[IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)
+. (Join-Path $sourceToolkit 'ProjectFiles.ps1')
+. (Join-Path $sourceToolkit 'Install.ps1')
+
+function Invoke-StagedSmartOperation {
+    param($Plan,[string]$Root,[string]$Install)
+    $stagedToolkit = Join-Path $Root 'offline-generator'
+    $operationArguments = @{Mode=$Plan.operation;TemplatePath=$Plan.projects[0].staged_project;InstallRoot=$Install}
+    if ($Plan.operation -eq 'Diff') { $operationArguments.ComparisonPath=$Plan.projects[1].staged_project }
+    if ($Plan.spec) { $operationArguments.SpecPath=Join-Path $Root 'specs/layout.json' }
+    & (Join-Path $stagedToolkit 'Generate-Project.ps1') @operationArguments
 }
-function Get-ReadableHash([string]$Path){
-    $reader=[IO.File]::Open($Path,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
-    try {
-        $sha=[Security.Cryptography.SHA256]::Create()
-        try{return [BitConverter]::ToString($sha.ComputeHash($reader)).Replace('-','')}finally{$sha.Dispose()}
-    } finally {$reader.Dispose()}
-}
-$template=Resolve-TaskPath $TemplatePath
-if([IO.Path]::GetExtension($template) -ine '.hmismart'){throw 'Template must be .hmismart.'}
-if(-not(Test-Path -LiteralPath $template -PathType Leaf)){throw 'Template file missing.'}
-$templateDirectory=Split-Path $template -Parent
-$projectBase=[IO.Path]::GetFileNameWithoutExtension($template)
-$projectLog=Join-Path $templateDirectory ($projectBase+'_log.ldfsmart')
-if(-not(Test-Path -LiteralPath $projectLog -PathType Leaf)){throw 'Matching _log.ldfsmart is required; do not rebuild a missing log.'}
-$locks=@()
-if($CoordinationDirectory){
-    $coordination=Resolve-TaskPath $CoordinationDirectory
-    if(-not(Test-Path -LiteralPath $coordination -PathType Container)){throw 'Supplied coordination directory missing.'}
-    $locks=@(Get-ChildItem -LiteralPath $coordination -Filter '*.lock.json' -File)
-    foreach($file in $locks){
-        $lock=Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
-        if($lock.data_file -and (Resolve-TaskPath $lock.data_file) -eq $template -and ($lock.offline_access_allowed -isnot [bool] -or $lock.offline_access_allowed -ne $true)){throw ('Template is reserved for GUI or lock is invalid: '+$file.FullName)}
+
+function Assert-StagedSmartOperation {
+    param($Plan,[string]$Root)
+    if ($Plan.schema -cne 'smart-offline-workspace/v2' -or $Plan.saved_closed_attested -isnot [bool] -or -not $Plan.saved_closed_attested) { throw 'Unknown or incomplete preparation manifest' }
+    if ($Plan.operation -cnotin @('Generate','Preflight','Inventory','Diff','Patch')) { throw 'Unknown prepared operation' }
+    $count = if ($Plan.operation -eq 'Diff') { 2 } else { 1 }
+    if (@($Plan.projects).Count -ne $count) { throw 'Prepared project count does not match operation' }
+    for ($index=0; $index -lt $count; $index++) {
+        $item = $Plan.projects[$index]
+        $staged = Join-Path $Root ("templates/$index/" + [IO.Path]::GetFileName($item.source_project))
+        if ($item.staged_project -ine $staged) { throw 'Prepared workspace has moved or staging path was altered' }
+        Assert-SmartCoordination $item.source_project $Plan.coordination_directory
+        Assert-SmartCoordination $staged (Join-Path $Root 'coordination')
+        Assert-SmartFileManifest $item.source @(Get-SmartProjectManifest $item.source_project)
+        Assert-SmartFileManifest $item.source @(Get-SmartProjectManifest $staged)
     }
+    if ($Plan.operation -in @('Generate','Preflight','Patch')) {
+        if (-not $Plan.spec) { throw 'Prepared operation is missing a specification record' }
+        $stagedSpec = Get-SmartFileRecord (Join-Path $Root 'specs/layout.json')
+        if ($stagedSpec.sha256 -cne $Plan.spec.sha256 -or $stagedSpec.bytes -ne $Plan.spec.bytes) { throw 'Staged specification changed' }
+        Assert-SmartFileManifest @($Plan.spec) @(Get-SmartFileRecord $Plan.spec.path)
+    }
+    $stagedManifest = @(Get-SmartToolkitManifest (Join-Path $Root 'offline-generator'))
+    Assert-SmartFileManifest $Plan.toolkit $stagedManifest
+    Assert-SmartFileManifest @(Get-SmartToolkitManifest $sourceToolkit) $stagedManifest
 }
-$sourceFiles=@(Get-Item -LiteralPath $template;Get-Item -LiteralPath $projectLog;Get-ChildItem -LiteralPath $templateDirectory -File | Where-Object {$_.Name.StartsWith($projectBase+'_',[StringComparison]::OrdinalIgnoreCase) -and $_.Extension -ieq '.data'})
-$sourceManifest=@(foreach($file in $sourceFiles){[pscustomobject]@{path=$file.FullName;bytes=$file.Length;sha256=(Get-ReadableHash $file.FullName)}})
-$specFile=$null
-if($SpecPath){
-    $specFile=Resolve-TaskPath $SpecPath
-    $spec=Get-Content -LiteralPath $specFile -Raw -Encoding UTF8 | ConvertFrom-Json
-    [void](Assert-SmartInteger $spec.version 'version' 1 1)
-    if($spec.screens -isnot [array] -or @($spec.screens).Count -ne 1){throw 'Only one new static/representative screen is supported; experimental status-flow is excluded.'}
-    Assert-SmartScreenSpecification $spec.screens[0]
+
+$install = if ($InstallRoot) { [IO.Path]::GetFullPath($InstallRoot) }
+$metadata = Get-SmartInstallMetadata $install
+$work = if ($WorkRoot) { [IO.Path]::GetFullPath($WorkRoot) }
+if ($Mode -in @('VerifyPrepared','RunPrepared')) {
+    if (-not $work -or $TemplatePath -or $ComparisonPath -or $SpecPath -or $CoordinationDirectory) { throw 'Use the recorded workspace with -WorkRoot and optionally -InstallRoot' }
+    $planFile = Join-Path $work 'workspace_manifest.json'
+    Assert-SmartPlainPath $planFile
+    $plan = Get-Content -LiteralPath $planFile -Raw -Encoding UTF8 | ConvertFrom-Json
+    Assert-StagedSmartOperation $plan $work
+    if ($Mode -eq 'VerifyPrepared') {
+        [pscustomobject]@{mode=$Mode;operation=$plan.operation;work_root=$work;verified=$true;checks_are_file_only=$true;installation=$metadata}
+        return
+    }
+    Assert-SmartInstallMetadata $metadata
+    if ($PSCmdlet.ShouldProcess($work,('Run prepared SMART offline '+$plan.operation))) {
+        try { Invoke-StagedSmartOperation $plan $work $install }
+        finally { Assert-StagedSmartOperation $plan $work }
+    }
+    return
 }
-$install=$null;$componentPath=$null;$componentVersion=$null;$componentPresent=$false
-if($InstallRoot){
-    $install=Resolve-TaskPath $InstallRoot
-    $componentPath=Join-Path $install 'Transformers\HmiBasicTransformer.dll'
-    $componentPresent=Test-Path -LiteralPath $componentPath -PathType Leaf
-    if($componentPresent){$componentVersion=[Diagnostics.FileVersionInfo]::GetVersionInfo($componentPath).ProductVersion}
+if (-not $TemplatePath) { throw 'Pass -TemplatePath to a saved-and-closed snapshot, or use -Help' }
+$operation = if ($Mode -eq 'Prepare') { $PreparedMode } else { $Mode }
+$template = [IO.Path]::GetFullPath($TemplatePath)
+$coordination = if ($CoordinationDirectory) { [IO.Path]::GetFullPath($CoordinationDirectory) }
+Assert-SmartCoordination $template $coordination
+$projectRecords = @([pscustomobject]@{source_project=$template;source=@(Get-SmartProjectManifest $template);staged_project=$null})
+if ($operation -eq 'Diff') {
+    if (-not $ComparisonPath) { throw 'Diff requires -ComparisonPath' }
+    $comparison = [IO.Path]::GetFullPath($ComparisonPath)
+    Assert-SmartCoordination $comparison $coordination
+    $projectRecords += [pscustomobject]@{source_project=$comparison;source=@(Get-SmartProjectManifest $comparison);staged_project=$null}
+} elseif ($ComparisonPath) { throw '-ComparisonPath is specific to Diff' }
+$specRecord = $null
+$spec = $null
+$ready = $false
+$specIssue = $null
+if ($SpecPath) {
+    if ($operation -in @('Inventory','Diff')) { throw 'This operation does not use a specification' }
+    $specRecord = Get-SmartFileRecord ([IO.Path]::GetFullPath($SpecPath))
+    $spec = Get-Content -LiteralPath $specRecord.path -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($operation -eq 'Patch') {
+        . (Join-Path $sourceToolkit 'modules/ExactPatch.ps1')
+        Assert-SmartPatchSpecification -PatchSpec $spec
+        $ready = $true
+    } else {
+        [void](Assert-SmartInteger $spec.version 'version' 1 1)
+        if ($spec.screens -isnot [array] -or $spec.screens.Count -ne 1) { throw 'Only one new static or representative screen is supported' }
+        Assert-SmartScreenSpecification $spec.screens[0]
+        try { Assert-SmartScreenSpecification $spec.screens[0] -RequireTargetTemplates; $ready = $true }
+        catch { $specIssue = $_.Exception.Message }
+    }
+    Assert-SmartFileManifest @($specRecord) @(Get-SmartFileRecord $specRecord.path)
 }
-$dotnet=Get-Command dotnet.exe -ErrorAction SilentlyContinue
-$localdb=Get-Command SqlLocalDB.exe -ErrorAction SilentlyContinue
-$report=[ordered]@{
-    mode=$Mode;template=$template;files=$sourceManifest;spec=$specFile;spec_valid=($null -ne $specFile)
-    install_root=$install;component_present=$componentPresent;component_product_version=$componentVersion
-    dotnet_path=$(if($dotnet){$dotnet.Source}else{$null});localdb_path=$(if($localdb){$localdb.Source}else{$null})
-    saved_closed_attested=[bool]$SavedAndClosed;coordination_directory=$CoordinationDirectory;locks_checked=$locks.Count
-    checks_are_file_only=$true;environment_compatibility_proven=$false;SMART_started=$false;sql_connected=$false
-    historical_case_note='Historical appearance binding was rejected by user testing; later candidates have offline evidence only, not engineering recognition.'
+$report = [ordered]@{
+    mode=$Mode;operation=$operation;template=$template;files=$projectRecords[0].source;spec=$SpecPath;spec_valid=($null -ne $specRecord)
+    spec_ready_for_generate=$ready;template_readiness_note=$specIssue;installation=$metadata;component_present=$metadata.components[8].present
+    component_product_version=$metadata.components[8].product_version;saved_closed_attested=[bool]$SavedAndClosed
+    coordination_directory=$coordination;checks_are_file_only=$true;SMART_started=$false;sql_connected=$false
 }
-if($specFile){
-    try {Assert-SmartScreenSpecification $spec.screens[0] -RequireTargetTemplates;$report.spec_ready_for_generate=$true}
-    catch {$report.spec_ready_for_generate=$false;$report.template_readiness_note=$_.Exception.Message}
+if ($Mode -eq 'Inspect') { [pscustomobject]$report; return }
+if (-not $SavedAndClosed) { throw 'Attest -SavedAndClosed for all snapshots. The tool never closes SMART or overrides locks' }
+if (-not $work) { throw 'A fresh -WorkRoot is required' }
+Assert-SmartPlainPath $work
+if (Test-Path -LiteralPath $work) { throw 'WorkRoot must not already exist' }
+$protectedPaths = @($skillRoot,$install,$coordination) + @($projectRecords | ForEach-Object { Split-Path $_.source_project -Parent })
+if ($specRecord) { $protectedPaths += $specRecord.path }
+foreach ($path in $protectedPaths | Where-Object { $_ }) {
+    if ((Test-SmartPathWithin $work $path) -or (Test-SmartPathWithin $path $work)) { throw "WorkRoot overlaps an input, skill, installation or coordination path: $path" }
 }
-if($Mode -eq 'Inspect'){[pscustomobject]$report;return}
-if(-not $SavedAndClosed){throw 'Prepare/Generate require -SavedAndClosed for an already closed snapshot. This tool never closes SMART or overrides locks.'}
-if(-not $specFile -or -not $WorkRoot){throw 'Prepare/Generate require -SpecPath and -WorkRoot.'}
-$work=Resolve-TaskPath $WorkRoot
-if(Test-Path -LiteralPath $work){throw 'WorkRoot must not already exist; evidence is never overwritten.'}
-foreach($protected in @($templateDirectory,$skillRoot,$install,$CoordinationDirectory | Where-Object {$_})){
-    $protected=Resolve-TaskPath $protected
-    if((Is-Within $work $protected) -or (Is-Within $protected $work)){throw ('WorkRoot overlaps protected input, skill, installation, or locks: '+$protected)}
+if ($operation -in @('Generate','Preflight','Patch') -and -not $specRecord) { throw 'This operation requires -SpecPath' }
+if ($Mode -ne 'Prepare') {
+    if ($operation -in @('Generate','Preflight') -and -not $ready) { throw $specIssue }
+    Assert-SmartInstallMetadata $metadata
 }
-if($Mode -eq 'Generate'){Assert-SmartScreenSpecification $spec.screens[0] -RequireTargetTemplates}
-if($Mode -eq 'Generate' -and (-not $install -or -not $componentPresent -or -not $dotnet -or -not $localdb)){throw 'Generate requires explicit compatible -InstallRoot, dotnet.exe and SqlLocalDB.exe. See workflow dependencies.'}
-$report.work_root=$work
-$report.generator='offline-generator\Generate-Project.ps1'
-if(-not $PSCmdlet.ShouldProcess($work,('Create fresh staged SMART workspace; mode='+$Mode))){[pscustomobject]$report;return}
+$report.work_root = $work
+if (-not $PSCmdlet.ShouldProcess($work,('Stage a fresh SMART offline workspace for '+$operation))) { [pscustomobject]$report; return }
 New-Item -ItemType Directory -Path $work | Out-Null
-$stagedToolkit=Join-Path $work 'offline-generator'
-Copy-Item -LiteralPath $sourceToolkit -Destination $stagedToolkit -Recurse
-$stagedTemplates=Join-Path $work 'templates'
-$stagedSpecs=Join-Path $work 'specs'
-$stagedLocks=Join-Path $work 'coordination'
-New-Item -ItemType Directory -Path $stagedTemplates,$stagedSpecs,$stagedLocks | Out-Null
-$copies=New-Object 'Collections.Generic.List[object]'
-foreach($file in $sourceFiles){
-    $destination=Join-Path $stagedTemplates $file.Name
-    $reader=[IO.File]::Open($file.FullName,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
-    try {
-        $sha=[Security.Cryptography.SHA256]::Create()
-        try{$before=[BitConverter]::ToString($sha.ComputeHash($reader)).Replace('-','')}finally{$sha.Dispose()}
-        $expected=@($sourceManifest | Where-Object {$_.path -eq $file.FullName})[0].sha256
-        if($before -ne $expected){throw 'Snapshot changed after inspection; staged workspace is incomplete and must not be generated.'}
-        $reader.Position=0
-        $writer=[IO.File]::Open($destination,[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
-        try{$reader.CopyTo($writer)}finally{$writer.Dispose()}
-        $copyHash=Get-ReadableHash $destination
-        $reader.Position=0
-        $sha=[Security.Cryptography.SHA256]::Create()
-        try{$after=[BitConverter]::ToString($sha.ComputeHash($reader)).Replace('-','')}finally{$sha.Dispose()}
-        if($before -ne $after -or $before -ne $copyHash){throw 'Snapshot triple-hash copy protection failed.'}
-        $copies.Add([pscustomobject]@{source=$file.FullName;copy=$destination;sha256=$before;triple_equal=$true})
-    } finally {$reader.Dispose()}
+$stagedToolkit = Join-Path $work 'offline-generator'
+$toolkitManifest = @(Get-SmartToolkitManifest $sourceToolkit)
+Copy-SmartToolkit $sourceToolkit $stagedToolkit $toolkitManifest
+$stagedLocks = Join-Path $work 'coordination'
+New-Item -ItemType Directory -Path $stagedLocks | Out-Null
+for ($index=0; $index -lt $projectRecords.Count; $index++) {
+    $project = $projectRecords[$index]
+    $destination = Join-Path $work "templates/$index"
+    New-Item -ItemType Directory -Path $destination | Out-Null
+    $project | Add-Member -NotePropertyName copies -NotePropertyValue @(Copy-SmartProjectFiles $project.source_project $destination $project.source)
+    $project.staged_project = Join-Path $destination ([IO.Path]::GetFileName($project.source_project))
+    Write-SmartJson (Join-Path $stagedLocks "snapshot_$index.lock.json") ([ordered]@{data_file=$project.staged_project;offline_access_allowed=$true;saved_and_closed_attested=$true})
 }
-$stagedSpec=Join-Path $stagedSpecs 'layout.json'
-Copy-Item -LiteralPath $specFile -Destination $stagedSpec
-$stagedTemplate=Join-Path $stagedTemplates ([IO.Path]::GetFileName($template))
-Write-SmartJson (Join-Path $work 'snapshot_copy_manifest.json') $copies.ToArray()
-Write-SmartJson (Join-Path $stagedLocks 'snapshot.lock.json') ([ordered]@{data_file=$stagedTemplate;offline_access_allowed=$true;source=$template;source_saved_and_closed_attested=$true;owner='Invoke-SmartOffline.ps1';purpose='fresh offline staging; no GUI access'})
-$report.staged_template=$stagedTemplate;$report.staged_spec=$stagedSpec
+if ($specRecord) {
+    New-Item -ItemType Directory -Path (Join-Path $work 'specs') | Out-Null
+    Copy-SmartVerifiedFile $specRecord (Join-Path $work 'specs/layout.json') | Out-Null
+}
+$plan = [pscustomobject]@{
+    schema='smart-offline-workspace/v2';operation=$operation;saved_closed_attested=$true;coordination_directory=$coordination
+    projects=$projectRecords;spec=$specRecord;toolkit=$toolkitManifest
+}
+Assert-StagedSmartOperation $plan $work
+Write-SmartJson (Join-Path $work 'workspace_manifest.json') $plan
+Write-SmartJson (Join-Path $work 'snapshot_copy_manifest.json') $projectRecords
 Write-SmartJson (Join-Path $work 'preflight.json') $report
-if($Mode -eq 'Generate'){
-    & (Join-Path $stagedToolkit 'Generate-Project.ps1') -SpecPath $stagedSpec -TemplatePath $stagedTemplate -InstallRoot $install
-}
-[pscustomobject]$report
+if ($Mode -ne 'Prepare') {
+    try { Invoke-StagedSmartOperation $plan $work $install }
+    finally { Assert-StagedSmartOperation $plan $work }
+} else { [pscustomobject]$report }

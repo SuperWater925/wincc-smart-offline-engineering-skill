@@ -34,6 +34,9 @@ public static class InteractiveNativeOperations
         var data = codec.Decode(Convert.FromBase64String(payload.GetProperty(reading ? "byteBlob" : "templateBlob").GetString()!));
         if (reading)
         {
+            if (operation is "buttonStyleRead" or "ioStyleRead" or "symbolicIoStyleRead")
+                return TemplateStyleNativeOperations.ReadStyle(install, data,
+                    operation == "buttonStyleRead" ? "Button" : operation == "ioStyleRead" ? "IOField" : "SymbolicIOField");
             var refs = codec.References(data);
             if (operation == "propertyTagRead")
             {

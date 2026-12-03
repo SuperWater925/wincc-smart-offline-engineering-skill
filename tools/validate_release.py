@@ -12,7 +12,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "skills" / "wincc-smart-offline-engineering"
 SYSTEM_FUNCTION_ID = "b21d3eaf-4e31-425c-ad1a-ba4e4002cacc"
 errors = []
-counts = {"files": 0, "json": 0, "xml": 0, "links": 0, "source_hashes": 0, "summary_hashes": 0}
+counts = {"files": 0, "json": 0, "xml": 0, "links": 0, "source_hashes": 0, "summary_hashes": 0, "manifest_hashes": 0}
+payload = {}
 for path in sorted(ROOT.rglob("*")):
     relative = path.relative_to(ROOT)
     if ".git" in relative.parts:
@@ -24,6 +25,8 @@ for path in sorted(ROOT.rglob("*")):
         continue
     counts["files"] += 1
     name = relative.as_posix()
+    if name != "MANIFEST.sha256":
+        payload[name] = hashlib.sha256(path.read_bytes()).hexdigest()
     if path.suffix.lower() in {".dll", ".exe", ".pdb", ".hmismart", ".ldfsmart", ".data", ".mdf", ".ldf", ".zip", ".pyc"}:
         errors.append(f"Generated/vendor/project binary in release: {name}")
     if any(part in {"bin", "obj", ".venv", "__pycache__", "experimental", "project-specific"} for part in relative.parts):
@@ -36,7 +39,17 @@ for path in sorted(ROOT.rglob("*")):
     if re.search(r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]", text):
         errors.append(f"Machine absolute path in release: {name}")
     for identity in re.findall(r"\b[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\b", text):
-        if identity.lower() != SYSTEM_FUNCTION_ID:
+        # These isolated fixtures use paired single-digit synthetic IDs.
+        # Project identities remain forbidden everywhere, including other tests.
+        synthetic_limit = {
+            "tools/Test-AppearanceOwnerPatch.ps1": 9,
+            "tools/Test-OwnedTextPatch.ps1": 5,
+        }.get(name, 0)
+        paired = re.fullmatch(r"0000000([1-9])-0000-0000-0000-00000000000\1", identity)
+        synthetic_fixture_id = (
+            paired is not None and 1 <= int(paired[1]) <= synthetic_limit
+        )
+        if identity.lower() != SYSTEM_FUNCTION_ID and not synthetic_fixture_id:
             errors.append(f"Fixed object GUID in release: {name}")
     if path.suffix == ".json":
         try:
@@ -72,15 +85,46 @@ for filename, field, counter in [
 ]:
     try:
         metadata = json.loads((SKILL / "references" / filename).read_text(encoding="utf-8"))
+        seen_paths = set()
         for record in metadata[field]:
             path = (SKILL / record["skill_relative_path"]).resolve()
             if not path.is_relative_to(SKILL):
                 raise ValueError("escaping skill path")
-            if hashlib.sha256(path.read_bytes()).hexdigest() != record["sha256"]:
-                errors.append(f"Hash differs: {record['skill_relative_path']}")
+            relative_name = path.relative_to(SKILL).as_posix()
+            if relative_name in seen_paths:
+                raise ValueError(f"duplicate provenance entry {relative_name}")
+            seen_paths.add(relative_name)
+            data = path.read_bytes()
+            if len(data) != record["bytes"] or hashlib.sha256(data).hexdigest() != record["sha256"]:
+                errors.append(f"Size or hash differs: {relative_name}")
             counts[counter] += 1
+        if field == "files":
+            expected_paths = {
+                path.relative_to(SKILL).as_posix()
+                for directory in ("assets/toolkit", "scripts")
+                for path in (SKILL / directory).rglob("*") if path.is_file()
+            }
+            if seen_paths != expected_paths:
+                errors.append("Toolkit provenance membership differs from skill assets/scripts")
     except (KeyError, ValueError, OSError) as exc:
         errors.append(f"Invalid release provenance {filename}: {exc}")
+
+manifest = {}
+try:
+    for line in (ROOT / "MANIFEST.sha256").read_text(encoding="utf-8").splitlines():
+        match = re.fullmatch(r"([0-9a-f]{64})  (.+)", line)
+        if not match or match[2] in manifest:
+            raise ValueError("invalid or duplicate manifest record")
+        manifest[match[2]] = match[1]
+    if manifest.keys() != payload.keys():
+        errors.append("Repository manifest membership differs from payload")
+    for relative_path, sha256 in manifest.items():
+        if payload.get(relative_path) != sha256:
+            errors.append(f"Repository manifest hash differs: {relative_path}")
+        else:
+            counts["manifest_hashes"] += 1
+except (ValueError, OSError) as exc:
+    errors.append(f"Invalid repository manifest: {exc}")
 
 print(json.dumps({"passed": not errors, "counts": counts, "errors": errors,
                   "scope": "Read-only repository content checks; no engineering validation"}, indent=2))

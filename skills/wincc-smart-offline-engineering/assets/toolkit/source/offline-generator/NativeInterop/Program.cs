@@ -22,7 +22,16 @@ try
     var operation = root.GetProperty("operation").GetString()!;
     var payload = root.GetProperty("payload");
     object? result;
-    if (operation is "screenBuild" or "screenRead" or "controlBuild" or "controlRead" or "textBuild" or "textRead" or "layerBuild" or "layerRead")
+    if (operation == "inventoryBatchRead") result = InventoryNativeOperations.Execute(install, entries, payload);
+    else if (operation == "resourceBatchRead") result = ResourceAuditNativeOperations.Execute(install, entries, payload);
+    else if (operation is "ownedTextBuild" or "ownedTextRead")
+    {
+        var ownedText = typeof(StaticNativeOperations).Assembly.GetType("SmartOfflineGenerator.OwnedTextNativeOperations")
+            ?? throw new NotSupportedException("Owned-text data module is not available");
+        result = ownedText.GetMethod("Execute", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, [install, entries, operation, payload]);
+    }
+    else if (operation == "fontRead") result = TemplateStyleNativeOperations.ReadFont(install, payload);
+    else if (operation is "screenBuild" or "screenRead" or "controlBuild" or "controlRead" or "textBuild" or "textRead" or "layerBuild" or "layerRead")
         result = StaticNativeOperations.Execute(install, entries, operation, payload);
     else
     {

@@ -1,26 +1,28 @@
 ---
 name: wincc-smart-offline-engineering
-description: 离线检查 WinCC flexible SMART V5 5.0.2.1 工程副本，使用已审查模板生成有限静态页或按钮IO代表页，并审查动态引用、样式与字体数据。公开移植版仅做离线合同检查；不是通用SDK、MicroWIN PLC工具或设备运行工具。
+description: 离线检查和比较 WinCC flexible SMART V5 5.0.2.1 工程副本，审计资源与动作链，生成有限静态页或代表页，按精确前像调整几何、修补既有 Bool owner 引用，替换既有唯一 PNG、独占 TextField 正文或规格显式列明消费者的 TextList 条目正文。用于 Windows 已保存关闭快照和相容数据组件。
 ---
 
 # WinCC flexible SMART 离线工程
 
-使用用户合法安装的数据组件和独立的已保存关闭快照。便携入口限Inspect/Prepare/静态或代表页Generate；已有页引用、样式、字体仅有参考规则。不能从零构造任意完整工程、控件或跨版本通用SDK。
+使用用户合法安装的数据组件和独立的已保存关闭快照。先读[工作流](references/workflow.md)，用 `scripts/Invoke-SmartOffline.ps1` 的 `-Help` 或默认 `Inspect` 核对输入。
+
 
 ## 边界与路由
 
-- 此公开技能只提供离线工作流，不启动GUI、工程host、Runtime、仿真，不连接PLC或下载。历史某项目的GUI禁令和失败不是所有用户永久权限政策；独立的软件验收须按用户当前授权另做，本技能不会隐式执行。
-- 原工程、安装目录及旧证据只读。完整快照包括主文件、配对日志和全部前缀资源；缺日志/锁冲突即停，不关闭编辑器、强解锁或重建日志。
-- 默认读[workflow.md](references/workflow.md)，再用`scripts/Invoke-SmartOffline.ps1`的Help/Inspect。Prepare/Generate要求SavedAndClosed；声明不替代独占文件复制和协调锁。
-- 生成静态/代表页前，读[native-structure.md](references/native-structure.md)与[validation-matrix.md](references/validation-matrix.md)。代表页必须显式提供目标工程的Button/IO/SetValue entry样本GUID；示例没有这些值，不可直接Generate。
-- 审查已有页、IO/按钮或字体时读[review-rules.md](references/review-rules.md)和[known-issues.md](references/known-issues.md)。没有状态图实验生成器或通用修复命令。
+- 工程 host、GUI、Runtime、仿真、PLC 连接和下载均在此工具范围之外。按本任务的授权执行离线操作。
+- 原工程、安装目录和旧证据均只读。完整快照包括主文件、配对日志和全部同名前缀 `.data`。发现文件缺失、占用或协调锁冲突时停止依赖步骤。
+- `Inspect` 和 `VerifyPrepared` 只读文件。用 `Inventory` 导出目标工程清单及[资源与动作审计](references/resource-audit.md)，`Preflight` 审查生成计划，`Diff` 对照两个独立快照的用户表。SQL 操作只挂本次另复制的私有文件集。
+- 生成前读[原生结构](references/native-structure.md)。代表页的 Button、IOField 和 SetValue 模板 GUID 须来自目标工程；用清单筛选后再预检。设备和样式规则见[离线审查](references/review-rules.md)。
+- `Patch` 规格见[工作流](references/workflow.md)：普通页直系静态 Rectangle/TextField 几何、既有两行 Bool Appearance 缺失 owner 引用、唯一 GraphicView 既有同尺寸嵌入 PNG、独占 TextField 单语言正文，以及规格显式列明全部 SymbolicIO 消费者的既有 TextList 单值条目正文。资源补丁不新建或克隆对象，不重绑变量；每类独立校验消费者、前像、父子/设备和图层。
+- 通用业务绑定、批量样式、状态图、Popup 写入、新建图片/List/SymbolicIO、多语言/多页写入仍超出当前合同。Popup 仅发现类型、实样、函数注册与不足。已有专项与包外概念按[研究候选](references/research-candidates.md)登记；引用完整性只限声明的固定版本协议，不能把未知 opaque 数据视为已审。
 
 ## 写入与验收
 
-经授权的Generate只写新候选：唯一任务LocalDB16实例，不连接或清理现存实例；真实存储过程参数预检、事务、全部用户表多重行比较、正常重挂/CHECKDB、native回读及仅自身实例清理。失败保留候选与报告，不覆盖原文件或既有交付。
+经授权的 `Generate` 和 `Patch` 写入新候选。使用任务唯一 LocalDB 16 实例，按写前精确行键和字段计划在事务内对账全表行多重集，正常重挂复查、执行 CHECKDB 和相应 native 读回，清理本轮实例。失败保留候选和报告，源文件及配套资源用完整哈希复验。
 
-精确比较值、类型、顺序、重复、图层及引用归属，不能以数量/类型集合代替。分开报告文件保全、SQL、codec、消费者/设备合法性、工程加载、编译和Runtime。候选完成约定验收后才发布；旧编译产物或success字段不能补缺层。
+按[验收矩阵](references/validation-matrix.md)分别报告文件保全、SQL、native 编解码、设备谓词或消费者结果，以及工程加载、编译和 Runtime 的证据。单独保留控件图层顺序、原生引用类型、参数位置和字体度量。
 
-本公开移植未重新Generate或做工程加载/编译。历史有限样本有软件验证；另一状态图有用户绑定失败，后续改进只到离线候选。事实和证据缺失见[capability-history.json](references/capability-history.json)，公开包检查见[release-validation.json](references/release-validation.json)。这些匿名摘要不是私人原始证据，也不证明新工程可用。
+本版本的实际验证范围见[版本验收](references/release-validation.json)。历史状态图有用户绑定失败，后续修订止于所列离线证据。[能力历史](references/capability-history.json)
 
 自有公开源码与文档采用[MIT](LICENSE)，独立复制技能目录时保留该许可通知。

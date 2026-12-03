@@ -1,4 +1,3 @@
-* text=auto eol=lf
-*.ps1 text eol=lf
-*.cs text eol=lf
-*.json text eol=lf
+# Preserve the exact bytes bound by the offline acceptance and release manifest.
+# Git checkout and export must not normalize tested source or historical records.
+* -text

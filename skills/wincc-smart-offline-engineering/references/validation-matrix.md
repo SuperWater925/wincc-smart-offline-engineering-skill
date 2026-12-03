@@ -10,9 +10,13 @@
 | 工程编译 | 关联同一文件集的完整诊断/时间/错误警告 | 触摸值变化/PLC |
 | Runtime | 单独授权的隔离行为证据 | 未测试场景与真实设备安全 |
 
-Generate只写独立候选；事务先核精确计划，提交后重挂/native验收，候选完成约定检查后才发布到新交付。失败保留报告，不先覆盖交付再报FAIL。顺序/重复/操作数/归属需要全部比较，数量或类型集合不足。验证器本身也需要坏样本。
+Generate 和 Patch 都只写独立候选。先按行键与全列字段建立预期，再与事务中的全部用户表行多重集核对。提交后重挂、执行 CHECKDB 和 native 读回。失败保留报告和候选，继续保全源文件与旧交付。
 
-公开移植仅做语法、文件/JSON/链接/敏感内容检查和纯合成规格/函数身份合同测试；没有运行Generate、厂商组件、SQL或SMART工程。见[release-validation.json](release-validation.json)。历史案例及其私人原证据缺失见[capability-history.json](capability-history.json)，不能把匿名摘要当作新修订验收。
+Inventory 的验收包含用户表无变化、重挂稳定、CHECKDB 和所列 native 清单；它不自动发现尚无解析合同的资源。Diff 比较两份快照的表结构和完整行多重集，属于 SQL 内容证据，不替代 native 或工程消费验证。
+
+预期拒绝用例应保留具体错误、`success=false` 和事务回滚证据；必要时再用独立 Diff 证明候选用户表未变。外层测试通过表示拒绝符合预期，不能把被拒的 Generate/Patch 写成成功生成。窄 owner repair 还需先证明原缺链被清单识别，再证明修补只改一列、重挂后链恢复，并与缺链前基线全表相等。
+
+按当前包实际验证结果与历史记录分别取证。[版本验收](release-validation.json) [能力历史](capability-history.json)
 
 外部MicroWIN项目的121纯断言与两条compare_roundtrip误放行只提供方法教训：保序助记符流/总网络数仍会漏操作数和网络归属。它们不是MicroWIN完整部署或本HMI能力验证，没有迁入其代码/注入/PLC或SAVEAS特例。文件指纹变化也不等于内容正确；保存后新实例重读应独立验证，不能假称外部已有这一关。
 

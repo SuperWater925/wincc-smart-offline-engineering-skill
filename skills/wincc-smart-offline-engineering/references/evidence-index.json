@@ -1,24 +1,31 @@
 {
-  "schema_version": 1,
-  "kind": "Public anonymized summaries; original private evidence and private origin hashes not included",
+  "schema_version": 3,
+  "kind": "Anonymous v0.3 and preserved historical summaries; no raw private evidence or donor project hashes",
   "public_summaries": [
     {
       "skill_relative_path": "references/capability-history.json",
-      "sha256": "2856bad3d9fd8c06cd80ce3b403c6978f71829448c11ce4f3a905d353733beeb",
-      "bytes": 3253,
-      "scope": "Anonymous capability/limits or current public file checks; not raw engineering proof"
+      "bytes": 5085,
+      "sha256": "63556d25243828246c06b8a0869c8bdca20be05adf48669b62f88ccc2abf6535"
     },
     {
       "skill_relative_path": "references/release-validation.json",
-      "sha256": "8c7d4ae427e794b9b9d71da1627e503493cea47f4d3f56e7751b0e971c5cd335",
-      "bytes": 1791,
-      "scope": "Anonymous capability/limits or current public file checks; not raw engineering proof"
+      "bytes": 2925,
+      "sha256": "33696deff60221f6b4e9f88aa552b4cc66a39a2a4acc3ddcd35c93398fe32844"
     },
     {
       "skill_relative_path": "references/validation-matrix.md",
-      "sha256": "8f71ddaf44f25205232b813499da41b189ef92c606d4492008b1e4268ad17300",
-      "bytes": 2041,
-      "scope": "Anonymous capability/limits or current public file checks; not raw engineering proof"
+      "bytes": 2425,
+      "sha256": "cb1d89a99ba6f5a2ff7adef2013add4793998aa817a5aa09c9ecfa1910c6b7d3"
+    },
+    {
+      "skill_relative_path": "references/history/v0.1.0-release-validation.json",
+      "bytes": 1791,
+      "sha256": "8c7d4ae427e794b9b9d71da1627e503493cea47f4d3f56e7751b0e971c5cd335"
+    },
+    {
+      "skill_relative_path": "references/history/v0.2.0-release-validation.json",
+      "bytes": 3291,
+      "sha256": "9d7737b58d84f20365fb1ae46d671bb0a5c4a853447c1b9a9790aea6d62d08c8"
     }
   ]
 }

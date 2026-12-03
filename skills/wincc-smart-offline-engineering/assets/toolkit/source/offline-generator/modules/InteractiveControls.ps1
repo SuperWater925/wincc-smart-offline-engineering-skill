@@ -45,7 +45,7 @@ function Add-InteractiveControls {
         $subtype=if($spec.kind -eq 'button'){'Button'}else{'IOField'}
         $filter=' AND b.ObjId=@template'
         $params=@{device=$device;subtype=$subtype;template=[Guid]$spec.templateId}
-        $found=@(Invoke-SmartQuery -Context $Context -Sql ('SELECT TOP (1) b.*,i.* FROM dbo.HmiBasicTable b JOIN dbo.HmiScreenItemTable i ON i.Id=b.ObjId AND i.FkColSessionId=b.SessionId WHERE b.SessionId=-1 AND b.DeviceNumber=@device AND b.Prototype=0 AND b.Deleted=0 AND i.HmiSubType=@subtype'+$filter+' ORDER BY b.ObjId;') -Parameters $params)
+        $found=@(Invoke-SmartQuery -Context $Context -Sql ('SELECT b.*,i.* FROM dbo.HmiBasicTable b JOIN dbo.HmiScreenItemTable i ON i.Id=b.ObjId AND i.FkColSessionId=b.SessionId WHERE b.SessionId=-1 AND b.DeviceNumber=@device AND b.Prototype=0 AND b.Deleted=0 AND b.Destroyed=0 AND i.HmiSubType=@subtype'+$filter+';') -Parameters $params)
         if($found.Count -ne 1){throw "The audited $subtype GUI/native template is missing"}
         if($spec.kind -eq 'button' -and $found[0].ForwardRefs){throw 'Visible button sample must have no existing events/dynamics'}
         $templates.Add([pscustomobject]@{Spec=$spec;Row=$found[0];Id=[Guid]::NewGuid();Layer=$layer})
@@ -78,6 +78,9 @@ function Add-InteractiveControls {
         $spec=$item.Spec;$row=$item.Row;$ownerId=[Guid]$item.Id
         $isButton=$spec.kind -eq 'button'
         $original=Invoke-SmartNative -Context $Context -Operation $(if($isButton){'buttonRead'}else{'ioRead'}) -Payload @{byteBlob=$row.ByteBlob}
+        $style=Invoke-SmartNative -Context $Context -Operation $(if($isButton){'buttonStyleRead'}else{'ioStyleRead'}) -Payload @{byteBlob=$row.ByteBlob}
+        Write-SmartJson (Join-Path $Context.OutputDirectory ("template_style_$($row.ObjId).json")) $style
+        if($style.supported -ne $true){throw "Unsupported $($spec.kind) template native style; inspect the template_style report"}
         $roles=if($isButton){@('TextOff','TextOn')}else{@('LowerLimitViolationErrorMessage','UpperLimitViolationErrorMessage')}
         $newIds=New-Object 'Collections.Generic.List[Guid]'
         foreach($role in $roles){
@@ -109,13 +112,14 @@ function Add-InteractiveControls {
         if(-not $builtControl.semanticRoundtripEqual){throw 'Native interactive control roundtrip failed'}
         $font=@($builtControl.objectReferences | Where-Object {$_.property -eq 'Font'})
         if($font.Count -ne 1){throw 'Shared interactive font missing'}
+        $fontAudit=Get-SmartAuditedFont -Context $Context -FontId ([Guid]$font[0].id) -LanguageSlot $languageSlots[0]
         Add-Reference ([Guid]$font[0].id) $ownerId ([int]$row.ObjTypeCode)
         $dynamicId=[Guid]::NewGuid()
         $p=New-SmartStaticBasicParameters $row $ownerId ([string]$spec.name) $screenId $screenType $device $screenId $screenType
         $p.hmiSubType=$row.HmiSubType;$p.layer=$item.Layer;$p.locationX=[int]$spec.x;$p.locationY=[int]$spec.y;$p.sizeX=[int]$spec.width;$p.sizeY=[int]$spec.height;$p.byteBlob=ConvertTo-SmartStaticBytes $builtControl.byteBlob
-        $objects.Add([pscustomobject]@{Id=$ownerId;Name=[string]$spec.name;Kind=[string]$spec.kind;Layer=$item.Layer;DynamicId=$dynamicId;TextIds=$newIds.ToArray();Parameters=$p;Native=$builtControl})
+        $objects.Add([pscustomobject]@{Id=$ownerId;Name=[string]$spec.name;Kind=[string]$spec.kind;Layer=$item.Layer;DynamicId=$dynamicId;TextIds=$newIds.ToArray();Parameters=$p;Native=$builtControl;StyleAudit=$style;FontAudit=$fontAudit})
         if(-not $isButton){
-            $dyn=@(Invoke-SmartQuery -Context $Context -Sql 'SELECT TOP (1) b.*,d.* FROM dbo.HmiBasicTable b JOIN dbo.HmiDynamicTable d ON d.Id=b.ObjId AND d.FkColSessionId=b.SessionId WHERE b.ParentId=@owner AND b.SessionId=-1 AND d.HmiSubType=@subtype AND b.Deleted=0;' -Parameters @{owner=[Guid]$row.ObjId;subtype='Siemens.Simatic.Hmi.Utah.Dynamics.PropertyTag'})
+            $dyn=@(Invoke-SmartQuery -Context $Context -Sql 'SELECT b.*,d.* FROM dbo.HmiBasicTable b JOIN dbo.HmiDynamicTable d ON d.Id=b.ObjId AND d.FkColSessionId=b.SessionId WHERE b.ParentId=@owner AND b.SessionId=-1 AND d.HmiSubType=@subtype AND b.Deleted=0 AND b.Destroyed=0;' -Parameters @{owner=[Guid]$row.ObjId;subtype='Siemens.Simatic.Hmi.Utah.Dynamics.PropertyTag'})
             if($dyn.Count -ne 1){throw 'Audited IO PropertyTag template is missing'}
             $dyn=$dyn[0]
             $binding=Invoke-SmartNative -Context $Context -Operation propertyTagBuild -Payload @{templateBlob=$dyn.ByteBlob;tagId=$tagId;dynamicId=$dynamicId}
@@ -189,10 +193,6 @@ function Invoke-InteractiveControlsPlan {
     foreach($reference in $Plan.References){
         Invoke-SmartNonQuery -Context $Context -Sql 'INSERT INTO dbo.HmiBackReferenceTable(BackRefId,ObjSource,ObjDest,ObjDestTypeCode,Deleted) VALUES(@id,@source,@destination,@type,@deleted);' -Parameters @{id=$reference.BackRefId;source=$reference.ObjSource;destination=$reference.ObjDest;type=$reference.ObjDestTypeCode;deleted=$false}|Out-Null
     }
-    $layer=Invoke-SmartNative -Context $Context -Operation layerBuild -Payload @{layers=$Plan.FinalLayerGuids}
-    if(-not $layer.semanticRoundtripEqual){throw 'Prepared interactive layer failed native verification'}
-    $changed=Invoke-SmartNonQuery -Context $Context -Sql 'UPDATE dbo.HmiScreenTable SET LayerBlob=@blob WHERE Id=@id AND FkColSessionId=-1;' -Parameters @{blob=(ConvertTo-SmartStaticBytes $layer.layerBlob);id=[Guid]$StaticPlan.ScreenId}
-    if($changed -ne 1){throw 'Prepared interactive screen layer was not saved exactly once'}
 }
 
 function Test-InteractiveControlsReadback {
