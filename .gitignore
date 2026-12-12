@@ -17,3 +17,5 @@
 *.zip
 *.log
 .smart200_local.json
+# Installed copies may record the exact development snapshot they came from.
+/skills/wincc-smart-offline-engineering/references/installed-upstream-commit.txt

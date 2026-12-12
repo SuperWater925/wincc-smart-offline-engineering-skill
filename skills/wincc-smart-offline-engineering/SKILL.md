@@ -5,7 +5,18 @@ description: 离线检查和比较 WinCC flexible SMART V5 5.0.2.1 工程副本�
 
 # WinCC flexible SMART 离线工程
 
-使用用户合法安装的数据组件和独立的已保存关闭快照。先读[工作流](references/workflow.md)，用 `scripts/Invoke-SmartOffline.ps1` 的 `-Help` 或默认 `Inspect` 核对输入。
+## 每次使用先检查 GitHub
+
+每次调用本技能，先从技能目录运行 `./scripts/Test-SmartSkillUpdate.ps1`。它只读比较本机安装基线与 [GitHub 源仓库](https://github.com/SuperWater925/wincc-smart-offline-engineering-skill) 默认分支的最新提交。同一次调用内执行多个工程步骤只查一次。
+
+- `current` 表示提交一致，直接继续用户的任务。
+- 收到 `update_available` 时，根据提交说明和比较页，简要说明从本机版本到目标提交改了什么。区分功能、修复和文档变更。提交标题不足时查看差异或发布说明。给出版本或短提交号及比较链接，再询问“现在更新”或“继续使用当前版”，等待用户选择。
+- 用户选择“继续使用当前版”后继续原任务，下次调用重新检查。用户选择“现在更新”后，先备份本机技能，再从回执中列出的确切目标提交合并 `skills/wincc-smart-offline-engineering/`，保留本机定制。验证安装成功后将目标完整 SHA 写入 `references/installed-upstream-commit.txt`，重读技能并继续原任务。更新失败时恢复备份并说明原因。
+- `unavailable` 或 `history_mismatch` 时简要说明本次无法确认更新的原因，继续使用本机技能。
+
+## 开始工程操作
+
+使用用户合法安装的数据组件和独立的已保存关闭快照。读[工作流](references/workflow.md)，用 `scripts/Invoke-SmartOffline.ps1` 的 `-Help` 或默认 `Inspect` 核对输入。
 
 
 ## 边界与路由

@@ -1,6 +1,6 @@
 # WinCC flexible SMART 离线工程技能
 
-v0.3.0 供 Codex 在 Windows 上处理已保存关闭的 WinCC flexible SMART V5 **5.0.2.1** 工程快照。使用用户合法安装的数据组件。包内含自有脚本、无项目 ID 的规格样例和匿名验收摘要。
+v0.3.1 供 Codex 在 Windows 上处理已保存关闭的 WinCC flexible SMART V5 **5.0.2.1** 工程快照。使用用户合法安装的数据组件。包内含自有脚本、无项目 ID 的规格样例和匿名验收摘要。
 
 
 | 入口 | 范围 |
@@ -25,7 +25,11 @@ owner 引用修补要求动态和原 Bool 绑定已完整存在，仅补 owner �
 
 需要 Windows x64、PowerShell 7、SMART V5 合法安装及其 500.201.0.0 数据组件、.NET SDK 10 与 WindowsDesktop、SQL Server LocalDB 16。将 `skills/wincc-smart-offline-engineering` 整目录复制到 Codex skills 目录。若已有同名技能，先保留独立备份并合并本地资料。从新的 Codex 会话使用 `$wincc-smart-offline-engineering`。
 
-从包根运行。
+每次使用技能时，Codex 会先只读检查 GitHub 默认分支。如果有更新，它会用中文概括从当前版本到目标提交的变化，附上对应的 GitHub 比较链接，再让你选择 **“现在更新”** 或 **“继续使用当前版”**。只有选择“现在更新”才会安装。版本一致就直接继续。若 GitHub 暂时无法访问，会说明情况并使用本机版本。也可以在 PowerShell 7 中从技能目录运行 `./scripts/Test-SmartSkillUpdate.ps1` 查看检查结果。
+
+从 `v0.3.1` 标签复制技能目录或下载该标签的 ZIP 时，包内的 `references/upstream-version.txt` 提供版本基线，安装目录无需包含 `.git`。若安装未打标签的开发快照，请在复制完成后将**实际复制的提交**的完整 40 位 SHA 写入已安装技能的 `references/installed-upstream-commit.txt`。从 Git 工作区复制时，可在复制时运行 `git rev-parse HEAD` 获取该值。从 GitHub 下载单个提交的 ZIP 时，可从该提交页复制完整 SHA。
+
+以下工程命令从包根运行。
 
 ```powershell
 $entry = Join-Path $PWD 'skills/wincc-smart-offline-engineering/scripts/Invoke-SmartOffline.ps1'
@@ -49,6 +53,7 @@ $inv.resourceAudit.contracts.symbolicIO
 
 ```powershell
 python tools/validate_release.py
+pwsh -NoProfile -File tools/Test-SmartSkillUpdate.ps1
 pwsh -NoProfile -File tools/Test-OfflineContracts.ps1
 pwsh -NoProfile -File tools/Test-InventoryAndPatch.ps1
 pwsh -NoProfile -File tools/Test-ExactAndWorkspace.ps1 -ScratchRoot $freshTestDirectory
