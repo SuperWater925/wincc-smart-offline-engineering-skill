@@ -10,7 +10,13 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
 SKILL = ROOT / "skills" / "wincc-smart-offline-engineering"
-SYSTEM_FUNCTION_ID = "b21d3eaf-4e31-425c-ad1a-ba4e4002cacc"
+# Siemens WinCC flexible SMART V5 product-defined system function identities (not project GUIDs):
+#   b21d3eaf-4e31-425c-ad1a-ba4e4002cacc = SetValue
+#   bec8f1e5-2ab1-45f6-ad91-1d37c469eb91 = ActivateScreen
+SYSTEM_FUNCTION_IDS = {
+    "b21d3eaf-4e31-425c-ad1a-ba4e4002cacc",
+    "bec8f1e5-2ab1-45f6-ad91-1d37c469eb91",
+}
 errors = []
 counts = {"files": 0, "json": 0, "xml": 0, "links": 0, "source_hashes": 0, "summary_hashes": 0, "manifest_hashes": 0}
 payload = {}
@@ -49,7 +55,7 @@ for path in sorted(ROOT.rglob("*")):
         synthetic_fixture_id = (
             paired is not None and 1 <= int(paired[1]) <= synthetic_limit
         )
-        if identity.lower() != SYSTEM_FUNCTION_ID and not synthetic_fixture_id:
+        if identity.lower() not in SYSTEM_FUNCTION_IDS and not synthetic_fixture_id:
             errors.append(f"Fixed object GUID in release: {name}")
     if path.suffix == ".json":
         try:

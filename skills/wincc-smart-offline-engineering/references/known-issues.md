@@ -19,3 +19,4 @@ v0.2本地交付曾因验证器按UTF8读取cp936中文stdout而失败；原失�
 第二份Inventory完成SQL验证，但原审计器漏加载实际Message.ViewTypes数据enum，两个控件引用读取不完整；另外55条IsFormattedText=false的plain字符串被误当XML。这些是旧审计器不足，不是原工程“坏文本”的证据。旧报告原样保留，新修订显式核Message.Interfaces版本与类型，并按真实格式flag读取。执行前还发现私有测试函数Diff与PowerShell内建alias重名，改用独有suite函数名；该项未造成SQL执行失败。
 
 首次加载修补的探针又因守卫把真实Int16枚举误按Int32校验而在22个case后停止；原harness未先保存该次返回，后续单次诊断补留完整两个原error，PE签名/常量证据确认Int16。守卫按实证修正，新harness在断言前保存完整输入/返回；原22项不能计作完整29项通过。
+v0.4 扩展开发期间发现并修复了四类实现问题（均保留记录）：（1）PowerShell 单元素数组拆包导致单语言槽位在序列化给原生 `textBuild` 时退化为单个对象，改用显式逗号返回与 `@(...)` 保护；（2）`Invoke-SmartNative` 操作名校验限定纯字母正则，早期带数字的原生操作名在调用时被拒，统一重命名为纯字母 `screenPatchBuild`/`eventPatchBuild`；（3）同一页面在 `batch` 内多次插删控件时若重复计划 `HmiScreenTable.LayerBlob` 更新会触发写前唯一键冲突，改为按页面合并最终 33 槽 `LayerBlob`（新建页直接嵌入 `spInsertScreen`）；（4）`updateExternalTag` 对 `IsStructureElement=1` 结构体成员变量做写前强拦截以防破坏结构体定义，已通过真实负例验证零表变更回滚。v0.4 全部离线验收止于 94 表精确对账、重挂一致性、CHECKDB、逐项原生回读与后置只读 Inventory，尚无 SMART 编辑器加载、保存重开、编译或 Runtime 证据。

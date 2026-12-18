@@ -1,4 +1,4 @@
-# SMART V5 v0.3.0 工作流
+# SMART V5 v0.4.0 工作流
 
 使用 Windows x64、PowerShell 7、WinCC flexible SMART V5 5.0.2.1 / 500.201.0.0 组件、.NET SDK 10 与 WindowsDesktop、LocalDB 16。原始工程和证据只读。选择已保存关闭的完整快照，已有协调锁目录用 `-CoordinationDirectory` 指定。文件可读与缺少锁均无法证明工程已经关闭。
 
@@ -45,7 +45,7 @@ SQL 操作需要 `-SavedAndClosed`、显式安装目录及新的工作区，使�
 }
 ```
 
-布局补丁要求准确前像、正尺寸和画面范围，并拒绝缺少图层证据、模板/Group、动态或相冲突的 Blob 几何。需要修改控件业务属性、事件、标签绑定，或者增删已有页的图层/控件时，保留任务为该写入范围之外。
+布局补丁要求准确前像、正尺寸和画面范围，并拒绝缺少图层证据、模板/Group、动态或相冲突的 Blob 几何。需要修改控件业务属性、事件、标签绑定，或者在已有页新建/替换控件时，应选用下方对应的 v0.4 显式操作或评估是否超出合同。
 
 ### 既有 Bool Appearance 的 owner 引用修补
 
@@ -121,6 +121,57 @@ $patch | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $patchSpec -Encoding
 ```
 
 列表与范围身份/计数取 `resourceAudit.resources.textLists`，正文SHA取texts，消费者由其列表消费者与 `contracts.symbolicIO` 交叉确认。数组是从Inventory取得的完整前像集合，必须与实际一致，不能只写当前页面上的控件；不得据名称相同猜为同一列表。这次更新只更改该Text正文/hash/cache，保留RangeFrom/To/Type、EntryHandle、列表/计数、其它条目、控件、Font、Tag和Trigger。它修改显示文字，不新建列表、控件或重绑变量。用户已授权修改整张列表时可直接执行；若目标仅为某一个共享控件，需要先说明整列表影响和当前没有独立复制能力。SymbolicIO的ProcessValue链与列表配置独立验收。
+
+### v0.4 工程扩展 Patch：外部变量、变量重绑、新建普通页、控件插入与原子 batch
+
+以下 6 项操作均沿用 `-Mode Patch -SpecPath $patchSpec`、独立临时 LocalDB 16、全表写前行计划对账、重挂一致性复查、`DBCC CHECKDB` 与原生读回：
+
+1. **`createExternalTag`**：在既有设备变量文件夹下新建独立 `SIMATIC S7 Classic` DB 外部变量（`Bool`/`Int`/`DInt`/`Real`），`Bool` 须给 `bitOffset (0..7)`，非 `Bool` 禁止 `bitOffset`：
+```json
+{
+  "version": 1, "operation": "createExternalTag",
+  "folderId": "目标 HmiFolder GUID", "name": "EnableLimitBypass",
+  "dataType": "Bool", "dbNumber": 4, "byteOffset": 2, "bitOffset": 0
+}
+```
+2. **`updateExternalTag`**：按精确 `beforeAddress`/`beforeDataType` 更新既有独立外部变量（强制拒绝 `IsStructureElement=1`，联动更新 `HmiAddressTable`、`HmiTagTable` 及 `DataType` BackReference）：
+```json
+{
+  "version": 1, "operation": "updateExternalTag",
+  "tagId": "目标 HmiTag GUID",
+  "beforeAddress": "DB 9 DBW 4", "beforeDataType": "Int",
+  "dataType": "Real", "dbNumber": 9, "byteOffset": 4
+}
+```
+3. **`rebindPropertyTag`**：按 `beforeTagId` 重绑既有 `IOField`/`SymbolicIOField`/`Switch` 的 `PropertyTag (ProcessValue)`（在 `batch` 内可用 `afterTagRefName` 引用前序新建变量），并可选更新 `IOField` 的 `formatPattern`/`fieldLength`/`mode`：
+```json
+{
+  "version": 1, "operation": "rebindPropertyTag",
+  "screenId": "目标页 GUID", "controlId": "目标控件 GUID",
+  "beforeTagId": "原变量 GUID", "afterTagRefName": "Step1_Pressure",
+  "formatPattern": "9999", "fieldLength": 4
+}
+```
+4. **`insertScreenControl`**：克隆目标工程真实模板（`kind: "io" | "switch" | "text" | "rectangle" | "navButton"`）插入普通编号页（支持 `screenId` 或 `batch` 内的 `screenRefName`），更新 `LayerBlob`；`navButton` 通过目标工程中已审 `ActivateScreen` 函数项模板（产品函数 ID `bec8f1e5-2ab1-45f6-ad91-1d37c469eb91`）生成 `OnButtonUp`/`OnButtonDown` 跳转事件链（支持 `targetScreenId` 或 `targetScreenRefName`）；可选 `replacePlaceholderId` 将同页既有静态无动态 `TextField` 占位符从 `LayerBlob` 移除并软删除：
+```json
+{
+  "version": 1, "operation": "insertScreenControl",
+  "screenId": "目标页 GUID", "kind": "navButton", "name": "Btn_OpenParams",
+  "templateId": "真实可见 Button 模板 GUID",
+  "activateScreenEntryTemplateId": "真实 ActivateScreen FunctionListEntry GUID",
+  "targetScreenRefName": "Parameters", "text": "Open Parameters",
+  "layer": 10, "x": 26, "y": 366, "width": 440, "height": 44
+}
+```
+5. **`createScreen`**：克隆既有普通编号页新建普通页（默认 `usingTemplate: true` 继承全局模板页眉/底栏），在 `batch` 中注册 `screenRefName` 供后续控件与 `navButton` 直接引用：
+```json
+{
+  "version": 1, "operation": "createScreen",
+  "name": "Parameters", "templateScreenId": "参考普通页 GUID",
+  "number": 36, "usingTemplate": true
+}
+```
+6. **`batch`**：在单事务内原子执行 1..400 个子操作（支持 `createScreen`/`createExternalTag`/`updateExternalTag`/`rebindPropertyTag`/`insertScreenControl`/`replaceOwnedText`/`layout`），共享 `tagRefName`/`screenRefName` 符号表并按页面合并单次 `LayerBlob` 更新（新建页直接嵌入 `spInsertScreen`）。
 
 ## 命令示例
 

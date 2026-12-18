@@ -1,10 +1,6 @@
 {
-  "schema_version": 3,
-  "release": "v0.3.1",
-  "license": "MIT",
-  "copyright_holder": "Project contributors",
-  "scope": "Self-owned public source only; external concepts independently rewritten, no external unlicensed scripts, vendor binaries or private projects",
-  "validation": "See release-validation.json for actual and unverified layers",
+  "schema_version": 2,
+  "kind": "Public toolkit and script provenance for v0.4.0 (MIT own-source only)",
   "files": [
     {
       "skill_relative_path": "assets/toolkit/examples/representative-screen.json",
@@ -30,6 +26,11 @@
       "skill_relative_path": "assets/toolkit/source/offline-generator/Install.ps1",
       "bytes": 3769,
       "sha256": "b433429e3779c60c8d77cfafc811b755a2a07ef147c18c00a9e969f8113c4c35"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/EngineeringV4NativeOperations.cs",
+      "bytes": 20128,
+      "sha256": "604146ac2483c62c5d1824d269453b02e74d16d0e75cba7a7bd42f1703ac11f6"
     },
     {
       "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/InteractiveNativeOperations.cs",
@@ -68,8 +69,8 @@
     },
     {
       "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/Program.cs",
-      "bytes": 3287,
-      "sha256": "38e5d198444440651093d3b60fd8ab6e79bfcc24c3a2b7f172513f2f5ed6b588"
+      "bytes": 3534,
+      "sha256": "e53a2ead54ac0b639f1985e950e30fe397454ecc765f5dbb6231b265d460c120"
     },
     {
       "skill_relative_path": "assets/toolkit/source/offline-generator/NativeInterop/ResourceAuditNativeOperations.cs",
@@ -102,14 +103,29 @@
       "sha256": "ccd0649116f72b9200c5ee819a7140a4188e8c357b54713c85d7af19fae06edd"
     },
     {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/modules/BatchPatch.ps1",
+      "bytes": 11025,
+      "sha256": "482d5c0a69266f9ba3e8b4e8d841a4e4afd4965de9e496ff04566436b4ceebbc"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/modules/ControlBindingPatch.ps1",
+      "bytes": 74481,
+      "sha256": "3a9d04bd317991463d5cfcbdb291dd2ecf40894cae6a74780a7cc9511ab2d4c0"
+    },
+    {
       "skill_relative_path": "assets/toolkit/source/offline-generator/modules/ExactChanges.ps1",
-      "bytes": 11460,
-      "sha256": "f91c6cb17dc433ac15ff9aa2c25f2c4444e314669b0609f137e45163a5361dae"
+      "bytes": 11608,
+      "sha256": "862f26a7b8c2ef9c04bb174920e0665504454f8074d07e983fc3f8d172986f49"
     },
     {
       "skill_relative_path": "assets/toolkit/source/offline-generator/modules/ExactPatch.ps1",
-      "bytes": 17060,
-      "sha256": "1a0a0a76373e413a604f982775354fcd5acf44612cb2bae7d0df4b4bf84657de"
+      "bytes": 19269,
+      "sha256": "689523ae6820b65bce85032e22d5fc1facaefd5509fe84a5a11b3928c3a12086"
+    },
+    {
+      "skill_relative_path": "assets/toolkit/source/offline-generator/modules/ExternalTagPatch.ps1",
+      "bytes": 26227,
+      "sha256": "9cb0fdebbd35c65209c1fccfc757db561cc62af03762fbb85ed0677e1b608609"
     },
     {
       "skill_relative_path": "assets/toolkit/source/offline-generator/modules/GeneratedScreen.ps1",

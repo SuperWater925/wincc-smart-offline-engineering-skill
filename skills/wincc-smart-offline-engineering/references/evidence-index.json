@@ -1,16 +1,16 @@
 {
-  "schema_version": 3,
-  "kind": "Anonymous v0.3 and preserved historical summaries; no raw private evidence or donor project hashes",
+  "schema_version": 4,
+  "kind": "Anonymous v0.4 and preserved historical summaries; no raw private evidence or donor project hashes",
   "public_summaries": [
     {
       "skill_relative_path": "references/capability-history.json",
-      "bytes": 5085,
-      "sha256": "63556d25243828246c06b8a0869c8bdca20be05adf48669b62f88ccc2abf6535"
+      "bytes": 6207,
+      "sha256": "f67b5b5f2a765aae6039cb7a05722efb7c2bcf0205b068a14bf89ef92bcc6a4e"
     },
     {
       "skill_relative_path": "references/release-validation.json",
-      "bytes": 2925,
-      "sha256": "33696deff60221f6b4e9f88aa552b4cc66a39a2a4acc3ddcd35c93398fe32844"
+      "bytes": 4223,
+      "sha256": "c74230191227b9198fd1251a9d624e6055342a541b62ffbe09d0e53bdbc1a244"
     },
     {
       "skill_relative_path": "references/validation-matrix.md",
@@ -26,6 +26,11 @@
       "skill_relative_path": "references/history/v0.2.0-release-validation.json",
       "bytes": 3291,
       "sha256": "9d7737b58d84f20365fb1ae46d671bb0a5c4a853447c1b9a9790aea6d62d08c8"
+    },
+    {
+      "skill_relative_path": "references/history/v0.3.0-release-validation.json",
+      "bytes": 2925,
+      "sha256": "33696deff60221f6b4e9f88aa552b4cc66a39a2a4acc3ddcd35c93398fe32844"
     }
   ]
 }

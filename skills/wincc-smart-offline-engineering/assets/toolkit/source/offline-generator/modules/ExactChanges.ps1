@@ -13,6 +13,7 @@ function Get-SmartProcedureRowChanges {
         spInsertFunctionListEntry = @('HmiFunctionListEntryTable','FunctionType FunctionId Position')
         spInsertParameterInstance = @('HmiParameterInstanceTable','HmiObjectValueType HmiObjectValueId NativeValueByteBlob Position IsFromSelection')
         spInsertTag = @('HmiTagTable','Comment SymbolType SymbolId ConnectableSymbolId AddressId ConnectionId DisplayNameId StartValue LimitLowType LimitLowId LimitLowHighType LimitLowHighId LimitHighLowType LimitHighLowId LimitHighType LimitHighId LimitLowMessageHandleId LimitLowHighMessageHandleId LimitHighLowMessageHandleId LimitHighMessageHandleId LimitLowMessage LimitLowHighMessage LimitHighLowMessage LimitHighMessage DataTypeType DataTypeId LinearScaling ScalingOSHigh ScalingOSLow ScalingASHigh ScalingASLow AcquisitionTriggerMode AcquisitionCycleId ArrayCount UseMultiplexing MultiplexIndexId MultiplexArrayId MultiplexTagsId StructureEntryId SortIndex DataLogId ChildCount UpdateHierarchy Length AreaPointerValid TrendBufferValid IsArray IsArrayElement IsStructure IsStructureElement JobNumber ModifiedProperties IsPowerTag AccessMode')
+        spInsertASAddress = @('HmiAddressTable','Address PlcId CpuId DataType ByteBlob AddressBinaryString MultiplexListBinaryString Crc Rid Lids')
     }
     foreach ($call in $Calls) {
         $procedure = $call.Procedure -replace '^dbo\.', ''

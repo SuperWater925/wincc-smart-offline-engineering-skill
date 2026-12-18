@@ -3,6 +3,9 @@
 . (Join-Path $PSScriptRoot 'PngResourcePatch.ps1')
 . (Join-Path $PSScriptRoot 'OwnedTextPatch.ps1')
 . (Join-Path $PSScriptRoot 'TextListPatch.ps1')
+. (Join-Path $PSScriptRoot 'ExternalTagPatch.ps1')
+. (Join-Path $PSScriptRoot 'ControlBindingPatch.ps1')
+. (Join-Path $PSScriptRoot 'BatchPatch.ps1')
 
 function Assert-SmartPatchKeys {
     param($Value, [string[]]$Names, [string]$Label)
@@ -18,7 +21,7 @@ function Assert-SmartPatchSpecification {
     [CmdletBinding()]
     param([Parameter(Mandatory)]$PatchSpec)
 
-    $operations = @('layout', 'repairAppearanceOwnerRef', 'replaceGraphicPng', 'replaceOwnedText', 'replaceTextListEntry')
+    $operations = @('layout', 'repairAppearanceOwnerRef', 'replaceGraphicPng', 'replaceOwnedText', 'replaceTextListEntry', 'createScreen', 'createExternalTag', 'updateExternalTag', 'rebindPropertyTag', 'insertScreenControl', 'batch')
     if (($PatchSpec.version -isnot [int] -and $PatchSpec.version -isnot [long]) -or
         $PatchSpec.version -ne 1 -or $PatchSpec.operation -isnot [string] -or $PatchSpec.operation -cnotin $operations) {
         throw 'Patch specification requires version 1 and a supported bounded operation'
@@ -26,6 +29,10 @@ function Assert-SmartPatchSpecification {
     if ($PatchSpec.operation -ceq 'replaceGraphicPng') { Assert-SmartPngPatchSpec $PatchSpec; return }
     if ($PatchSpec.operation -ceq 'replaceOwnedText') { Assert-SmartOwnedTextPatchSpec $PatchSpec; return }
     if ($PatchSpec.operation -ceq 'replaceTextListEntry') { Assert-SmartTextListPatchSpec $PatchSpec; return }
+    if ($PatchSpec.operation -ceq 'createScreen') { Assert-SmartCreateScreenPatchSpec $PatchSpec; return }
+    if ($PatchSpec.operation -in @('createExternalTag', 'updateExternalTag')) { Assert-SmartExternalTagPatchSpec $PatchSpec; return }
+    if ($PatchSpec.operation -in @('rebindPropertyTag', 'insertScreenControl')) { Assert-SmartControlBindingPatchSpec $PatchSpec; return }
+    if ($PatchSpec.operation -ceq 'batch') { Assert-SmartBatchPatchSpec $PatchSpec; return }
     $idFields = @('screenId', 'controlId')
     if ($PatchSpec.operation -ceq 'layout') {
         Assert-SmartPatchKeys $PatchSpec @('version', 'operation', 'screenId', 'controlId', 'before', 'after') 'Layout patch specification'
@@ -167,6 +174,10 @@ function New-SmartExactPatchPlan {
     if ($PatchSpec.operation -ceq 'replaceGraphicPng') { return New-SmartPngPatchPlan $Context $PatchSpec }
     if ($PatchSpec.operation -ceq 'replaceOwnedText') { return New-SmartOwnedTextPatchPlan $Context $PatchSpec }
     if ($PatchSpec.operation -ceq 'replaceTextListEntry') { return New-SmartTextListPatchPlan $Context $PatchSpec }
+    if ($PatchSpec.operation -ceq 'createScreen') { return New-SmartCreateScreenPatchPlan $Context $PatchSpec }
+    if ($PatchSpec.operation -in @('createExternalTag', 'updateExternalTag')) { return New-SmartExternalTagPatchPlan $Context $PatchSpec }
+    if ($PatchSpec.operation -in @('rebindPropertyTag', 'insertScreenControl')) { return New-SmartControlBindingPatchPlan $Context $PatchSpec }
+    if ($PatchSpec.operation -ceq 'batch') { return New-SmartBatchPatchPlan $Context $PatchSpec }
     $target = Get-SmartStaticLayoutTarget $Context $PatchSpec $PatchSpec.before
     $columns = [ordered]@{ x = 'LocationX'; y = 'LocationY'; width = 'SizeX'; height = 'SizeY' }
     $before = [ordered]@{}
@@ -224,6 +235,10 @@ function Invoke-SmartExactPatchPlan {
     if (-not $Context.Transaction) { throw 'Exact patch requires the runner-owned transaction' }
     if ($Plan.Spec.operation -ceq 'replaceOwnedText') { Invoke-SmartOwnedTextPatchPlan $Context $Plan; return }
     if ($Plan.Spec.operation -ceq 'replaceTextListEntry') { Invoke-SmartTextListPatchPlan $Context $Plan; return }
+    if ($Plan.Spec.operation -ceq 'createScreen') { Invoke-SmartCreateScreenPatchPlan $Context $Plan; return }
+    if ($Plan.Spec.operation -in @('createExternalTag', 'updateExternalTag')) { Invoke-SmartExternalTagPatchPlan $Context $Plan; return }
+    if ($Plan.Spec.operation -in @('rebindPropertyTag', 'insertScreenControl')) { Invoke-SmartControlBindingPatchPlan $Context $Plan; return }
+    if ($Plan.Spec.operation -ceq 'batch') { Invoke-SmartBatchPatchPlan $Context $Plan; return }
 
     # Resolve the target from the spec again instead of taking a table or a
     # statement from the exported evidence plan.
@@ -266,6 +281,10 @@ function Test-SmartExactPatchReadback {
     if ($Plan.Spec.operation -ceq 'replaceGraphicPng') { return Test-SmartPngPatchReadback $Context $Plan }
     if ($Plan.Spec.operation -ceq 'replaceOwnedText') { return Test-SmartOwnedTextPatchReadback $Context $Plan }
     if ($Plan.Spec.operation -ceq 'replaceTextListEntry') { return Test-SmartTextListPatchReadback $Context $Plan }
+    if ($Plan.Spec.operation -ceq 'createScreen') { return Test-SmartCreateScreenPatchReadback $Context $Plan }
+    if ($Plan.Spec.operation -in @('createExternalTag', 'updateExternalTag')) { return Test-SmartExternalTagPatchReadback $Context $Plan }
+    if ($Plan.Spec.operation -in @('rebindPropertyTag', 'insertScreenControl')) { return Test-SmartControlBindingPatchReadback $Context $Plan }
+    if ($Plan.Spec.operation -ceq 'batch') { return Test-SmartBatchPatchReadback $Context $Plan }
 
     if ($Plan.Spec.operation -ceq 'repairAppearanceOwnerRef') {
         $actual = Get-SmartAppearanceOwnerTarget $Context $Plan.Spec $Plan.Changes[0].After.ForwardRefs -After

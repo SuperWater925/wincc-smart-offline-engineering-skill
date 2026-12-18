@@ -31,6 +31,8 @@ try
         result = ownedText.GetMethod("Execute", BindingFlags.Public | BindingFlags.Static)!.Invoke(null, [install, entries, operation, payload]);
     }
     else if (operation == "fontRead") result = TemplateStyleNativeOperations.ReadFont(install, payload);
+    else if (operation is "addressRead" or "addressBuild" or "ioPatchBuild" or "switchRead" or "switchBuild" or "screenPatchBuild" or "eventPatchBuild")
+        result = EngineeringV4NativeOperations.Execute(install, entries, operation, payload);
     else if (operation is "screenBuild" or "screenRead" or "controlBuild" or "controlRead" or "textBuild" or "textRead" or "layerBuild" or "layerRead")
         result = StaticNativeOperations.Execute(install, entries, operation, payload);
     else
